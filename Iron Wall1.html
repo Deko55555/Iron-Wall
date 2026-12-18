@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iron Wall</title>
+<meta name="theme-color" content="#141211">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: one phone-width column. The brick wall is the hero; everything around it stays quiet. */
+  :root {
+    --bg: #141211;
+    --surface: #1d1a18;
+    --surface-2: #272321;
+    --line: #38322e;
+    --text: #f2ede6;
+    --muted: #a69d92;
+    --brick: #c4513a;
+    --brick-hi: #ef7d63;
+    --steel: #8ea6b4;
+    --display: 'Reem Kufi', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    --body: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+<style>
+/* Iron Wall: all tokens live in index.html (:root). */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: var(--body); font-size: 16px; line-height: 1.55; -webkit-tap-highlight-color: transparent; }
+body.lock { overflow: hidden; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:focus-visible { outline: 2px solid var(--brick-hi); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; text-wrap: balance; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.muted { color: var(--muted); }
+
+/* ---------- shell ---------- */
+#app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding: 0 16px calc(84px + env(safe-area-inset-bottom)); }
+.top { display: flex; align-items: center; justify-content: space-between; padding: max(14px, env(safe-area-inset-top)) 0 10px; }
+.wordmark { font-family: var(--display); font-weight: 700; letter-spacing: .22em; font-size: 15px; color: var(--brick-hi); }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--muted); }
+.icon-btn:active { background: var(--surface); }
+#view { display: flex; flex-direction: column; gap: 16px; }
+
+.tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; z-index: 10; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+.tabs button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--muted); border-radius: 12px; }
+.tabs button[aria-current="page"] { color: var(--brick-hi); background: var(--surface-2); }
+body.no-tabs .tabs { display: none; }
+body.no-tabs #app { padding-bottom: 24px; }
+
+/* ---------- common blocks ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.eyebrow { font-size: 13px; font-weight: 500; color: var(--muted); }
+.section-title { font-family: var(--display); font-weight: 600; font-size: 19px; margin-bottom: 10px; }
+.btn { width: 100%; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; }
+.btn.primary { background: var(--brick); color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.btn.primary:active { background: #a8432e; }
+.btn.ghost { border: 1px solid var(--line); color: var(--text); }
+.btn.ghost:active { background: var(--surface-2); }
+.btn.danger { border: 1px solid #7a2e24; color: #ff9b86; }
+.btn.big { min-height: 62px; font-size: 19px; font-family: var(--display); letter-spacing: .02em; }
+.btn.small { min-height: 44px; font-size: 15px; width: auto; }
+.btn-row { display: flex; gap: 10px; }
+.btn-row .btn { flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--surface-2); color: var(--muted); }
+
+/* ---------- hero + wall ---------- */
+.hero { padding-top: 4px; }
+.hero-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.count { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+.count b { font-family: var(--display); font-weight: 700; font-size: 60px; line-height: 1; font-variant-numeric: tabular-nums; }
+.count span { color: var(--muted); font-size: 15px; }
+.streak { text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; min-width: 76px; }
+.streak b { display: block; font-family: var(--display); font-size: 28px; line-height: 1.1; color: var(--brick-hi); font-variant-numeric: tabular-nums; }
+.streak span { font-size: 12px; color: var(--muted); }
+
+.wall { display: flex; flex-direction: column; gap: 3px; padding: 3px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.course { display: flex; gap: 3px; height: 22px; }
+.brick { flex: 1 1 0; min-width: 0; border-radius: 2px; background: var(--surface-2); box-shadow: inset 0 2px 0 rgba(0,0,0,.28); }
+.course.odd .brick:first-child { flex-grow: .5; }
+.course.odd .brick:last-child { flex-grow: 1.5; }
+.brick.on { background: var(--brick); box-shadow: inset 0 -3px 0 rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.14); }
+.brick.on.p2 { background: #d5603a; }
+.brick.on.p3 { background: #e57d30; }
+.brick.next { outline: 1.5px solid var(--brick-hi); outline-offset: -1.5px; animation: pulse 2.2s ease-in-out infinite; }
+.wall-legend { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--muted); }
+@keyframes pulse { 50% { outline-color: transparent; } }
+@keyframes drop { from { transform: translateY(-70px); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+
+/* ---------- week strip ---------- */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.wk { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 0 6px; border-radius: 12px; font-size: 12px; color: var(--muted); }
+.wk .wk-d { font-weight: 600; font-size: 14px; color: var(--text); }
+.wk .wk-b { width: 24px; height: 12px; border-radius: 2px; background: transparent; border: 1px dashed var(--line); }
+.wk.is-done .wk-b { background: var(--brick); border: 0; box-shadow: inset 0 -2px 0 rgba(0,0,0,.28); }
+.wk.is-today { background: var(--surface); border: 1px solid var(--line); }
+.wk.is-today .wk-b { border: 1.5px solid var(--brick-hi); }
+.wk.is-today.is-done .wk-b { border: 0; }
+.wk.is-missed .wk-b { border-color: #6b4137; }
+.wk.is-missed .wk-k { color: #c98d7f; }
+.wk.is-rest .wk-b { border: 0; width: 8px; height: 2px; background: var(--line); align-self: center; margin: 5px 0; }
+.wk.is-pre { opacity: .45; }
+
+/* ---------- today card ---------- */
+.today h2 { font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1.2; margin: 2px 0 2px; }
+.today .sub { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+.ex-preview { list-style: none; margin: 14px 0 16px; padding: 0; display: flex; flex-direction: column; }
+.ex-preview li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.ex-preview li:first-child { border-top: 0; }
+.ex-preview .tg { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.done-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
+.kpi { background: var(--surface-2); border-radius: 12px; padding: 10px 8px; text-align: center; }
+.kpi b { display: block; font-family: var(--display); font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 12px; color: var(--muted); }
+.rest-list { margin: 10px 0 0; padding: 0 18px 0 0; color: var(--muted); font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+
+/* ---------- plan tab ---------- */
+.phase { display: flex; flex-direction: column; gap: 4px; }
+.phase + .phase { margin-top: 10px; }
+.phase.current { border-color: var(--brick); }
+.phase.past { opacity: .7; }
+.phase h3 { font-family: var(--display); font-size: 20px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.phase h3 small { font-family: var(--body); font-size: 12px; font-weight: 500; color: var(--brick-hi); }
+.phase p { color: var(--muted); font-size: 14px; }
+.sched { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sched button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: right; min-height: 60px; padding: 10px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.sched button.rest { background: transparent; border-style: dashed; color: var(--muted); }
+.sched .dn { width: 62px; font-weight: 600; font-size: 15px; }
+.sched .kn { flex: 1; }
+.sched .kn b { display: block; font-weight: 600; }
+.sched .kn span { font-size: 13px; color: var(--muted); }
+.sched .now { font-size: 12px; font-weight: 600; color: var(--brick-hi); }
+.sched .chev { color: var(--muted); }
+
+/* ---------- progress tab ---------- */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.tile b { display: block; font-family: var(--display); font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 13px; color: var(--muted); }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding-top: 8px; }
+.bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; height: 100%; font-size: 11px; color: var(--muted); }
+.bar i { display: block; width: 100%; max-width: 30px; min-height: 3px; border-radius: 3px 3px 0 0; background: var(--surface-2); }
+.bar.has i { background: var(--brick); box-shadow: inset 0 2px 0 rgba(255,255,255,.14); }
+.bar.cur i { outline: 1.5px solid var(--brick-hi); outline-offset: 1px; }
+.bar em { font-style: normal; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pb { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pb li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.pb b { display: block; font-family: var(--display); font-size: 20px; color: var(--brick-hi); font-variant-numeric: tabular-nums; }
+.hist { list-style: none; margin: 0; padding: 0; }
+.hist li { display: flex; justify-content: space-between; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.hist li:first-child { border-top: 0; }
+.hist .when { color: var(--muted); font-size: 13px; }
+.empty { color: var(--muted); font-size: 15px; text-align: center; padding: 18px 8px; }
+
+/* ---------- onboarding ---------- */
+.intro { padding-top: 12px; display: flex; flex-direction: column; gap: 18px; }
+.intro h1 { font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1.25; }
+.intro p { color: var(--muted); }
+.levels { display: flex; flex-direction: column; gap: 10px; }
+.level { width: 100%; text-align: right; padding: 16px; border-radius: 16px; background: var(--surface); border: 1.5px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.level b { font-family: var(--display); font-size: 22px; font-weight: 600; }
+.level span { font-size: 14px; color: var(--muted); }
+.level[aria-pressed="true"] { border-color: var(--brick-hi); background: var(--surface-2); }
+
+/* ---------- sheet ---------- */
+#sheet { position: fixed; inset: 0; z-index: 40; }
+.sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,.62); }
+.sheet-panel { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; max-height: 88%; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.sheet-panel h3 { font-family: var(--display); font-size: 22px; font-weight: 600; }
+.ex-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ex-list li b { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; }
+.ex-list li b .tg { color: var(--brick-hi); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ex-list li span { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
+.seg { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.seg button { flex: 1; min-height: 44px; border-radius: 9px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+.note { font-size: 14px; color: var(--muted); }
+
+/* ---------- workout session ---------- */
+#session { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; }
+.s-wrap { max-width: 480px; min-height: 100%; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.s-head { display: flex; align-items: center; gap: 10px; }
+.s-title { flex: 1; min-width: 0; }
+.s-title b { display: block; font-family: var(--display); font-size: 19px; font-weight: 600; line-height: 1.2; }
+.s-title span { font-size: 13px; color: var(--muted); }
+.s-clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 15px; direction: ltr; }
+.segs { display: flex; gap: 3px; }
+.segs i { flex: 1; height: 5px; border-radius: 2px; background: var(--surface-2); }
+.segs i.on { background: var(--brick); }
+.segs i.cur { background: var(--brick-hi); }
+.s-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 8px 0; }
+.s-set { font-size: 15px; font-weight: 600; color: var(--brick-hi); }
+.s-name { font-family: var(--display); font-weight: 700; font-size: 38px; line-height: 1.2; }
+.s-target { font-size: 17px; color: var(--muted); }
+.s-target b { color: var(--text); font-size: 22px; font-variant-numeric: tabular-nums; }
+.s-tip { font-size: 15px; color: var(--muted); background: var(--surface); border-radius: 12px; padding: 12px 14px; border: 1px solid var(--line); }
+.stepper { direction: ltr; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.stepper button { width: 64px; height: 64px; border-radius: 18px; background: var(--surface-2); font-size: 30px; line-height: 1; color: var(--text); }
+.stepper button:active { background: var(--line); }
+.stepper .val { min-width: 110px; text-align: center; font-family: var(--display); font-size: 58px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.stepper-label { text-align: center; font-size: 13px; color: var(--muted); margin-top: -6px; }
+.s-prev { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.s-prev .chip { font-variant-numeric: tabular-nums; }
+.s-foot { display: flex; flex-direction: column; gap: 10px; }
+.holdbox { text-align: center; }
+.holdbox .val { font-family: var(--display); font-size: 84px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; direction: ltr; color: var(--brick-hi); }
+
+.rest-box { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.ring { position: relative; width: 190px; height: 190px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 9; }
+.ring .trk { stroke: var(--surface-2); }
+.ring .prg { stroke: var(--brick-hi); stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 52px; font-weight: 700; font-variant-numeric: tabular-nums; direction: ltr; }
+.next-up { font-size: 15px; color: var(--muted); }
+.next-up b { display: block; font-family: var(--display); font-size: 24px; color: var(--text); font-weight: 600; margin-top: 2px; }
+
+.sum { text-align: center; align-items: center; }
+.sum h2 { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1.2; }
+.drop-brick { width: 150px; height: 56px; border-radius: 6px; background: var(--brick); box-shadow: inset 0 -6px 0 rgba(0,0,0,.28), inset 0 3px 0 rgba(255,255,255,.16); animation: drop .8s cubic-bezier(.3,1.5,.5,1) both; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 26px; color: #fff; font-variant-numeric: tabular-nums; }
+.sum .done-box { width: 100%; grid-template-columns: repeat(2, 1fr); }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <span class="wordmark" dir="ltr">IRON WALL</span>
+    <button class="icon-btn" id="btn-settings" data-act="settings" aria-label="الإعدادات">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+  </header>
+  <main id="view" aria-live="polite"></main>
+  <nav class="tabs" id="tabs" aria-label="التنقل">
+    <button data-act="tab" data-tab="home">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="8" height="5" rx="1"/><rect x="13" y="5" width="8" height="5" rx="1"/><rect x="7" y="12" width="10" height="5" rx="1"/><path d="M3 19h18"/></svg>
+      <span>اليوم</span>
+    </button>
+    <button data-act="tab" data-tab="plan">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+      <span>الخطة</span>
+    </button>
+    <button data-act="tab" data-tab="progress">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>
+      <span>التقدم</span>
+    </button>
+  </nav>
+</div>
+<div id="session" hidden></div>
+<div id="sheet" hidden></div>
+<script>
+/* Iron Wall: plan data and pure logic. No DOM access in this file. */
+(function (root) {
+  'use strict';
+
+  // Date.getDay(): 0 = Sunday ... 6 = Saturday. The Egyptian week starts on Saturday.
+  const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const DAY_LETTERS = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+  const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5];
+  const SCHEDULE = { 6: 'push', 1: 'pull', 3: 'legs', 5: 'full' };
+
+  const KINDS = {
+    push: { name: 'دفع', short: 'دفع', sub: 'صدر · كتف · ترايسبس' },
+    pull: { name: 'سحب', short: 'سحب', sub: 'ظهر · بايسبس · قبضة' },
+    legs: { name: 'أرجل وبطن', short: 'أرجل', sub: 'أرجل · ورك · جذع' },
+    full: { name: 'جسم كامل', short: 'كامل', sub: 'دائرة تمارين متنوعة' }
+  };
+
+  const BRICKS_PER_PHASE = 16; // 4 weeks x 4 sessions
+  const PHASES = [
+    { id: 1, name: 'الأساس', sets: 3, rest: 60, focus: 'تثبيت الشكل الصحيح وبناء العادة.' },
+    { id: 2, name: 'البناء', sets: 4, rest: 75, focus: 'مجموعة إضافية في كل تمرين وتكرارات أكثر.' },
+    { id: 3, name: 'القوة', sets: 4, rest: 90, focus: 'أعلى عدد تكرارات وراحة أطول بين المجموعات.' }
+  ];
+
+  const LEVELS = {
+    b: { name: 'مبتدئ', desc: 'ضغط مائل، سحب أسترالي وسكوات بوزن الجسم.', gear: 'كرسي ثابت، طاولة ثقيلة، عقلة' },
+    m: { name: 'متوسط', desc: 'ضغط عادي، عقلة، غطس وسكوات بلغاري.', gear: 'عقلة، كرسيان ثابتان أو متوازي' }
+  };
+
+  // r = reps exercise, h = timed hold. t = target for phase 1, 2, 3.
+  const r = (name, t, tip, per) => ({ name, type: 'r', t, tip, per: !!per });
+  const h = (name, t, tip) => ({ name, type: 'h', t, tip, per: false });
+
+  const PLAN = {
+    b: {
+      push: [
+        r('ضغط مائل', [10, 12, 15], 'يداك على حافة ثابتة أعلى من قدميك والجسم خط مستقيم. انزل حتى يقترب صدرك من الحافة.'),
+        r('ضغط من الركبتين', [6, 8, 10], 'جسمك مستقيم من الركبة إلى الكتف. انزل ببطء ثانيتين وادفع بقوة.'),
+        r('غطس الكرسي', [8, 10, 12], 'يداك على حافة كرسي ثابت خلف ظهرك. انزل حتى تقارب المرفقان زاوية قائمة.'),
+        r('ضغط بايك', [5, 6, 8], 'الورك مرتفع على شكل حرف V مقلوب. انزل برأسك نحو الأرض بين يديك.'),
+        h('بلانك', [20, 30, 40], 'المرفقان تحت الكتفين. شد البطن والأرداف ولا تدع الظهر يهبط.')
+      ],
+      pull: [
+        r('سحب أسترالي', [6, 8, 10], 'تحت طاولة ثقيلة وثابتة، ويداك على حافتها. اسحب صدرك نحو الحافة واضغط لوحي الكتف معاً.'),
+        r('سوبرمان', [10, 12, 15], 'استلقِ على بطنك وارفع الذراعين والساقين معاً وثبّت ثانيتين في الأعلى.'),
+        r('رفع الذراعين على شكل Y', [8, 10, 12], 'مستلقياً على بطنك، ارفع الذراعين فوق الرأس على شكل Y ببطء ثم أنزلهما.'),
+        h('هولو هولد', [15, 20, 30], 'ظهرك السفلي ملتصق بالأرض. ارفع الكتفين والساقين قليلاً وثبّت.'),
+        h('تعليق على العقلة', [15, 20, 30], 'كتفاك بعيدان عن أذنيك. اصعد وانزل بكرسي ولا تقفز من التعليق.')
+      ],
+      legs: [
+        r('سكوات بوزن الجسم', [15, 20, 25], 'القدمان بعرض الكتفين. انزل حتى يوازي الفخذان الأرض والركبتان باتجاه أصابع القدم.'),
+        r('لانجز بالتناوب', [8, 10, 12], 'خطوة واسعة للأمام ثم انزل حتى تقترب الركبة الخلفية من الأرض. العدد لكل رجل.', true),
+        r('جسر الورك', [12, 15, 20], 'اضغط بكعبيك وارفع الورك حتى يصير الجسم خطاً مستقيماً من الكتف إلى الركبة. ثبّت ثانية.'),
+        r('رفع السمانة', [15, 20, 25], 'ارتفع على أطراف الأصابع ببطء ثم انزل في ثلاث ثوانٍ.'),
+        r('رفع الساقين مستلقياً', [8, 10, 12], 'ظهرك ملتصق بالأرض. ارفع الساقين مستقيمتين وانزل ببطء دون أن تلمس الأرض.')
+      ],
+      full: [
+        r('بيربي بدون قفز', [6, 8, 10], 'من الوقوف ضع يديك على الأرض، خطوة للخلف إلى وضع الضغط، ثم عُد واقفاً.'),
+        r('ضغط مائل', [10, 12, 15], 'يداك على حافة ثابتة أعلى من قدميك والجسم خط مستقيم.'),
+        r('تسلق الجبل', [20, 30, 40], 'من وضع الضغط اسحب الركبتين نحو الصدر بالتناوب بإيقاع ثابت. عُدّ كل خطوة.'),
+        r('سكوات بوزن الجسم', [15, 20, 25], 'القدمان بعرض الكتفين. انزل حتى يوازي الفخذان الأرض.'),
+        h('بلانك', [30, 40, 50], 'المرفقان تحت الكتفين. شد البطن والأرداف.')
+      ]
+    },
+    m: {
+      push: [
+        r('ضغط عادي', [15, 20, 25], 'جسم مستقيم والمرفقان بزاوية 45° عن الجسم. انزل حتى يقترب صدرك من الأرض.'),
+        r('ضغط ماسي', [8, 10, 12], 'ضع يديك تحت الصدر بحيث يلتقي الإبهامان والسبابتان على شكل ماسة.'),
+        r('غطس متوازي', [8, 10, 12], 'بين كرسيين ثابتين أو على متوازي. انزل حتى زاوية قائمة ثم ادفع للأعلى.'),
+        r('ضغط بايك مرتفع', [8, 10, 12], 'قدماك على كرسي والورك للأعلى. انزل برأسك نحو الأرض بين يديك.'),
+        h('بلانك', [40, 50, 60], 'المرفقان تحت الكتفين. شد البطن والأرداف ولا تدع الظهر يهبط.')
+      ],
+      pull: [
+        r('عقلة', [5, 7, 9], 'ابدأ من تعليق كامل واسحب حتى يتجاوز ذقنك العقلة. انزل ببطء في ثلاث ثوانٍ.'),
+        r('عقلة بقبضة عكسية', [4, 6, 8], 'راحتاك نحوك بعرض الكتفين. تركز الحركة أكثر على البايسبس.'),
+        r('سحب أسترالي بقدمين مرتفعتين', [10, 12, 15], 'قدماك على كرسي لرفع الصعوبة. اضغط لوحي الكتف معاً في أعلى الحركة.'),
+        h('تعليق نشط', [30, 40, 50], 'كتفاك بعيدان عن أذنيك والصدر مرفوع قليلاً.'),
+        h('هولو هولد', [25, 35, 45], 'ظهرك السفلي ملتصق بالأرض. ارفع الكتفين والساقين قليلاً وثبّت.')
+      ],
+      legs: [
+        r('سكوات بلغاري', [8, 10, 12], 'قدمك الخلفية على كرسي. انزل عمودياً للأسفل. العدد لكل رجل.', true),
+        r('سكوات قفز', [12, 15, 18], 'انزل ثم اقفز بخفة واهبط بهدوء مع ثني الركبتين.'),
+        r('سكوات بيستول بمساعدة', [4, 5, 6], 'تمسك بشيء ثابت وانزل على رجل واحدة. العدد لكل رجل.', true),
+        r('جسر الورك برجل واحدة', [10, 12, 15], 'ارفع إحدى الساقين مستقيمة واضغط بكعب الأخرى لرفع الورك. العدد لكل رجل.', true),
+        r('رفع الساقين', [10, 12, 15], 'ظهرك ملتصق بالأرض. ارفع الساقين مستقيمتين وانزل ببطء.')
+      ],
+      full: [
+        r('بيربي', [10, 12, 15], 'من وضع الضغط عُد بقدميك ثم اقفز للأعلى في نهاية كل تكرار.'),
+        r('ضغط عادي', [15, 20, 25], 'جسم مستقيم. انزل حتى يقترب صدرك من الأرض.'),
+        r('تسلق الجبل', [30, 40, 50], 'من وضع الضغط اسحب الركبتين نحو الصدر بالتناوب بإيقاع ثابت. عُدّ كل خطوة.'),
+        r('سكوات قفز', [12, 15, 18], 'انزل ثم اقفز بخفة واهبط بهدوء مع ثني الركبتين.'),
+        h('بلانك', [40, 50, 60], 'المرفقان تحت الكتفين. شد البطن والأرداف.')
+      ]
+    }
+  };
+
+  /* ---------- dates (local time, key = YYYY-MM-DD) ---------- */
+  const pad = (n) => (n < 10 ? '0' + n : '' + n);
+  const dateKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parseKey = (k) => { const p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dateKey(d); };
+  const weekday = (k) => parseKey(k).getDay();
+  const kindFor = (k) => SCHEDULE[weekday(k)] || null;
+  const weekStart = (k) => addDays(k, -((weekday(k) + 1) % 7)); // most recent Saturday
+
+  /* ---------- plan engine ---------- */
+  // Phase follows sessions completed, so missed days never push you ahead.
+  const phaseFor = (done) => PHASES[Math.min(PHASES.length - 1, Math.floor(done / BRICKS_PER_PHASE))];
+
+  function buildSession(level, kind, done) {
+    const ph = phaseFor(done);
+    const list = PLAN[level][kind];
+    return {
+      phase: ph.id, phaseName: ph.name, sets: ph.sets, rest: ph.rest,
+      ex: list.map((e) => ({ name: e.name, type: e.type, per: e.per, tip: e.tip, target: e.t[ph.id - 1], n: ph.sets }))
+    };
+  }
+
+  function estimateMinutes(session) {
+    let sec = 0;
+    session.ex.forEach((e) => { sec += e.n * ((e.type === 'h' ? e.target + 10 : 40) + session.rest); });
+    return Math.max(10, Math.round(sec / 60 / 5) * 5);
+  }
+
+  /* ---------- streaks ---------- */
+  // Rest days never break a streak. A missed scheduled day does, unless it is today.
+  function streaks(doneSet, startKey, todayKey) {
+    let cur = 0;
+    for (let k = todayKey; k >= startKey; k = addDays(k, -1)) {
+      if (doneSet.has(k)) cur++;
+      else if (kindFor(k) && k !== todayKey) break;
+    }
+    let run = 0, best = 0;
+    for (let k = startKey; k <= todayKey; k = addDays(k, 1)) {
+      if (doneSet.has(k)) { run++; if (run > best) best = run; }
+      else if (kindFor(k) && k !== todayKey) run = 0;
+    }
+    return { cur, best };
+  }
+
+  function weeklyCounts(doneSet, todayKey, weeks) {
+    const ws = weekStart(todayKey);
+    const out = [];
+    for (let i = weeks - 1; i >= 0; i--) {
+      const s = addDays(ws, -7 * i);
+      let c = 0;
+      for (let j = 0; j < 7; j++) if (doneSet.has(addDays(s, j))) c++;
+      out.push({ start: s, count: c });
+    }
+    return out;
+  }
+
+  function totals(logs) {
+    let sessions = 0, reps = 0, holdSecs = 0, sets = 0;
+    Object.keys(logs).forEach((k) => {
+      sessions++;
+      (logs[k].ex || []).forEach((e) => (e.sets || []).forEach((v) => {
+        sets++;
+        if (e.type === 'h') holdSecs += v; else reps += v;
+      }));
+    });
+    return { sessions, reps, holdSecs, sets };
+  }
+
+  function personalBests(logs) {
+    const m = {};
+    Object.keys(logs).sort().forEach((k) => {
+      (logs[k].ex || []).forEach((e) => {
+        (e.sets || []).forEach((v) => {
+          const cur = m[e.name];
+          if (!cur || v > cur.best) m[e.name] = { name: e.name, type: e.type, per: e.per, best: v, date: k };
+        });
+      });
+    });
+    return Object.keys(m).map((n) => m[n]);
+  }
+
+  const API = {
+    DAY_NAMES, DAY_LETTERS, WEEK_ORDER, SCHEDULE, KINDS, PHASES, LEVELS, PLAN, BRICKS_PER_PHASE,
+    pad, dateKey, parseKey, addDays, weekday, kindFor, weekStart,
+    phaseFor, buildSession, estimateMinutes, streaks, weeklyCounts, totals, personalBests
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.IW = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Iron Wall: UI, storage and the workout session. Plan data and logic live in plan.js. */
+(function () {
+  'use strict';
+  const IW = window.IW;
+  const { DAY_NAMES, DAY_LETTERS, WEEK_ORDER, SCHEDULE, KINDS, PHASES, LEVELS, BRICKS_PER_PHASE } = IW;
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ltr = (s) => '<span class="ltr">' + s + '</span>';
+  const todayKey = () => IW.dateKey(new Date());
+  const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + IW.pad(s % 60); };
+  const dm = (k) => parseInt(k.slice(8), 10) + '/' + parseInt(k.slice(5, 7), 10);
+  const SVG_X = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  /* ================= storage ================= */
+  const LS_KEY = 'ironwall.v1';
+  const LS_SESS = 'ironwall.session.v1';
+  const state = { settings: null, logs: {} };
+  const cloud = { status: 'pending', db: null, path: '', q: Promise.resolve(), failed: false };
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage may be unavailable */ } }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+
+  function loadLocal() {
+    try {
+      const o = JSON.parse(lsGet(LS_KEY) || 'null');
+      if (o && typeof o === 'object') {
+        state.settings = o.settings || null;
+        state.logs = o.logs && typeof o.logs === 'object' ? o.logs : {};
+      }
+    } catch (e) { /* start empty */ }
+  }
+  const saveLocal = () => lsSet(LS_KEY, JSON.stringify(state));
+
+  // Account storage: one private document per day plus one for settings. Local copy is always kept too.
+  function cloudWrite(fn) {
+    if (!cloud.db) return;
+    cloud.q = cloud.q.then(fn).catch(() => { cloud.failed = true; });
+  }
+  const cloudSet = (id, val) => cloudWrite(() => cloud.db.doc(cloud.path + '/' + id).set(val));
+  const cloudDel = (id) => cloudWrite(() => cloud.db.doc(cloud.path + '/' + id).delete());
+
+  async function initCloud() {
+    try {
+      if (typeof claude === 'undefined' || !claude.use) { cloud.status = 'off'; return; }
+      const got = await Promise.all([claude.use('db'), claude.use('user')]);
+      const db = got[0], user = got[1];
+      if (!db || !user) { cloud.status = 'off'; return; }
+      const id = await user.id();
+      const path = 'data/users/' + id;
+      const snap = await db.collection(path).get();
+      const fresh = !(snap.metadata && snap.metadata.fromCache);
+      const remote = { settings: null, logs: {} };
+      snap.docs.forEach((d) => {
+        const v = d.data();
+        if (!v) return;
+        if (v.kind === 'settings' && v.settings) remote.settings = v.settings;
+        else if (v.kind === 'day' && v.log && v.log.date) remote.logs[v.log.date] = v.log;
+      });
+      cloud.db = db; cloud.path = path;
+      if (remote.settings) state.settings = remote.settings;
+      else if (state.settings && fresh) cloudSet('settings', { kind: 'settings', settings: state.settings });
+      Object.keys(remote.logs).forEach((k) => { state.logs[k] = remote.logs[k]; });
+      if (fresh) Object.keys(state.logs).forEach((k) => { if (!remote.logs[k]) cloudSet('d-' + k, { kind: 'day', log: state.logs[k] }); });
+      saveLocal();
+      cloud.status = 'on';
+      render();
+    } catch (e) {
+      cloud.status = 'off';
+    }
+  }
+
+  function saveSettings() { saveLocal(); cloudSet('settings', { kind: 'settings', settings: state.settings }); }
+  function saveLog(log) { state.logs[log.date] = log; saveLocal(); cloudSet('d-' + log.date, { kind: 'day', log }); }
+
+  /* ================= derived data ================= */
+  function derive() {
+    const t = todayKey();
+    const dates = Object.keys(state.logs).sort();
+    const doneSet = new Set(dates);
+    const done = dates.length;
+    return { t, dates, doneSet, done, phase: IW.phaseFor(done), st: IW.streaks(doneSet, state.settings.start, t) };
+  }
+
+  function nextTraining(t) {
+    for (let i = 1; i <= 7; i++) {
+      const k = IW.addDays(t, i);
+      const kind = IW.kindFor(k);
+      if (kind) return { k, kind, label: i === 1 ? 'غداً' : DAY_NAMES[IW.weekday(k)] };
+    }
+    return null;
+  }
+  const tgText = (e, n) => ltr(n + ' × ' + e.target + (e.type === 'h' ? ' ث' : '')) + (e.per ? ' لكل رجل' : '');
+
+  /* ================= wall ================= */
+  function wallHTML(done) {
+    const hi = Math.max(5, Math.floor(done / 8));
+    const lo = hi - 5;
+    let html = '';
+    for (let r = hi; r >= lo; r--) {
+      let row = '';
+      for (let i = 0; i < 8; i++) {
+        const n = r * 8 + i + 1;
+        const ph = Math.min(3, Math.floor((n - 1) / BRICKS_PER_PHASE) + 1);
+        const cls = n <= done ? 'brick on p' + ph : (n === done + 1 ? 'brick next' : 'brick');
+        row += '<i class="' + cls + '"></i>';
+      }
+      html += '<div class="course' + (r % 2 ? ' odd' : '') + '">' + row + '</div>';
+    }
+    return '<div class="wall" role="img" aria-label="جدار الطوب: ' + done + ' طوبة مكتملة">' + html + '</div>';
+  }
+
+  /* ================= views ================= */
+  let tab = 'home';
+  let pick = 'b';
+
+  function weekHTML(d) {
+    const ws = IW.weekStart(d.t);
+    let h = '';
+    for (let i = 0; i < 7; i++) {
+      const k = IW.addDays(ws, i);
+      const kind = IW.kindFor(k);
+      let cls = 'wk';
+      if (k < state.settings.start) cls += ' is-pre';
+      if (d.doneSet.has(k)) cls += ' is-done';
+      else if (!kind) cls += ' is-rest';
+      else if (k < d.t && k >= state.settings.start) cls += ' is-missed';
+      if (k === d.t) cls += ' is-today';
+      h += '<div class="' + cls + '"><span class="wk-d">' + DAY_LETTERS[IW.weekday(k)] + '</span><i class="wk-b"></i><span class="wk-k">' + (kind ? KINDS[kind].short : 'راحة') + '</span></div>';
+    }
+    return h;
+  }
+
+  function totalsOfLog(lg) { return IW.totals({ x: lg }); }
+
+  function todayHTML(d) {
+    const kind = IW.kindFor(d.t);
+    const dn = DAY_NAMES[IW.weekday(d.t)];
+    const log = state.logs[d.t];
+    const nx = nextTraining(d.t);
+    const nextLine = nx ? '<p class="note" style="margin-top:12px">التمرين القادم: ' + nx.label + ' · ' + KINDS[nx.kind].name + '</p>' : '';
+
+    if (log) {
+      const t = totalsOfLog(log);
+      return '<section class="card today"><p class="eyebrow">اليوم · ' + dn + '</p><h2>تم تمرين اليوم</h2><p class="sub">' + KINDS[log.kind].name + ' · المرحلة ' + log.phase + (log.partial ? ' · تمرين جزئي' : '') + '</p>' +
+        '<div class="done-box"><div class="kpi"><b>' + Math.max(1, Math.round(log.secs / 60)) + '</b><span>دقيقة</span></div><div class="kpi"><b>' + t.sets + '</b><span>مجموعة</span></div><div class="kpi"><b>' + t.reps + '</b><span>تكرار</span></div></div>' + nextLine + '</section>';
+    }
+    if (!kind) {
+      return '<section class="card today"><p class="eyebrow">اليوم · ' + dn + '</p><h2>يوم راحة</h2><p class="sub">العضلات تتعافى في أيام الراحة، وراحتك جزء من الخطة.</p>' +
+        '<ul class="rest-list"><li>مشي خفيف نحو 20 دقيقة.</li><li>تمدد للكتفين والورك 10 دقائق.</li><li>نوم كافٍ وبروتين في وجباتك.</li></ul>' + nextLine + '</section>';
+    }
+    const b = IW.buildSession(state.settings.level, kind, d.done);
+    const K = KINDS[kind];
+    const sess = loadSession();
+    if (sess) {
+      const total = sess.ex.reduce((a, e) => a + e.n, 0);
+      const doneSets = sess.ex.reduce((a, e) => a + e.rec.length, 0);
+      return '<section class="card today"><p class="eyebrow">تمرين جارٍ · ' + dn + '</p><h2>' + K.name + '</h2><p class="sub">أنجزت ' + doneSets + ' من ' + total + ' مجموعة.</p>' +
+        '<div class="btn-row"><button class="btn primary" data-act="resume">كمّل التمرين</button><button class="btn ghost" data-act="discard-ask" style="flex:0 0 auto;width:auto">إلغاء</button></div></section>';
+    }
+    const rows = b.ex.map((e) => '<li><span>' + esc(e.name) + '</span><span class="tg">' + tgText(e, e.n) + '</span></li>').join('');
+    return '<section class="card today"><p class="eyebrow">تمرين اليوم · ' + dn + '</p><h2>' + K.name + '</h2><p class="sub">' + K.sub + '</p>' +
+      '<div class="chips"><span class="chip">' + b.ex.length + ' تمارين</span><span class="chip">' + b.sets + ' مجموعات لكل تمرين</span><span class="chip">حوالي ' + IW.estimateMinutes(b) + ' دقيقة</span></div>' +
+      '<ul class="ex-preview">' + rows + '</ul><button class="btn primary big" data-act="start">ابدأ التمرين</button></section>';
+  }
+
+  function homeHTML(d) {
+    const ph = d.phase;
+    return '<section class="hero"><div class="hero-top"><div><p class="eyebrow">المرحلة ' + ph.id + ' · ' + ph.name + (d.done >= 48 ? ' · اكتملت الخطة' : '') + '</p>' +
+      '<p class="count"><b>' + d.done + '</b><span>' + (d.done < 48 ? 'من 48 طوبة' : 'طوبة') + '</span></p></div>' +
+      '<div class="streak"><b>' + d.st.cur + '</b><span>سلسلة</span></div></div>' + wallHTML(d.done) + '</section>' +
+      '<section class="week" aria-label="هذا الأسبوع">' + weekHTML(d) + '</section>' + todayHTML(d);
+  }
+
+  function planHTML(d) {
+    const phases = PHASES.map((p) => {
+      const from = (p.id - 1) * BRICKS_PER_PHASE + 1, to = p.id * BRICKS_PER_PHASE;
+      const isDone = d.done >= to && p.id < 3;
+      const cls = isDone ? 'past' : (p.id === d.phase.id ? 'current' : '');
+      const tag = isDone ? 'مكتملة' : (p.id === d.phase.id ? 'المرحلة الحالية' : 'قادمة');
+      return '<div class="card phase ' + cls + '"><h3>' + p.name + '<small>' + tag + '</small></h3><p>الطوب ' + from + '–' + to + ' · ' + p.sets + ' مجموعات · راحة ' + p.rest + ' ثانية</p><p>' + p.focus + '</p></div>';
+    }).join('');
+    const todayWd = IW.weekday(d.t);
+    const rows = WEEK_ORDER.map((wd) => {
+      const kind = SCHEDULE[wd];
+      const now = wd === todayWd ? '<span class="now">اليوم</span>' : '';
+      if (!kind) return '<li><button class="rest" disabled><span class="dn">' + DAY_NAMES[wd] + '</span><span class="kn">راحة</span>' + now + '</button></li>';
+      return '<li><button data-act="day" data-wd="' + wd + '"><span class="dn">' + DAY_NAMES[wd] + '</span><span class="kn"><b>' + KINDS[kind].name + '</b><span>' + KINDS[kind].sub + '</span></span>' + now + '<span class="chev">‹</span></button></li>';
+    }).join('');
+    return '<section><h2 class="section-title">المراحل الثلاث</h2>' + phases + '</section>' +
+      '<section><h2 class="section-title">جدول الأسبوع</h2><ul class="sched">' + rows + '</ul><p class="note" style="margin-top:10px">اضغط على يوم لترى تمارينه في مرحلتك الحالية. المستوى: ' + LEVELS[state.settings.level].name + '.</p></section>';
+  }
+
+  function progressHTML(d) {
+    const tot = IW.totals(state.logs);
+    const wc = IW.weeklyCounts(d.doneSet, d.t, 8);
+    const max = Math.max(4, ...wc.map((w) => w.count));
+    const bars = wc.map((w, i) => '<div class="bar' + (w.count ? ' has' : '') + (i === wc.length - 1 ? ' cur' : '') + '"><em>' + (w.count || '') + '</em><i style="height:' + Math.max(3, Math.round(w.count / max * 78)) + 'px"></i><span>' + (i === wc.length - 1 ? 'الحالي' : ltr(dm(w.start))) + '</span></div>').join('');
+    const pbs = IW.personalBests(state.logs).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 12);
+    const pbHTML = pbs.length
+      ? '<ul class="pb">' + pbs.map((p) => '<li>' + esc(p.name) + '<b>' + p.best + (p.type === 'h' ? ' ث' : '') + '</b></li>').join('') + '</ul>'
+      : '<p class="empty">أرقامك القياسية تظهر بعد أول تمرين.</p>';
+    const hist = d.dates.slice(-10).reverse().map((k) => {
+      const lg = state.logs[k], t = totalsOfLog(lg);
+      return '<li><span><b>' + KINDS[lg.kind].name + '</b>' + (lg.partial ? ' <span class="when">(جزئي)</span>' : '') + '<br><span class="when">' + DAY_NAMES[IW.weekday(k)] + ' ' + ltr(dm(k)) + '</span></span><span class="when" style="text-align:left">' + t.sets + ' مجموعة<br>' + Math.max(1, Math.round(lg.secs / 60)) + ' دقيقة</span></li>';
+    }).join('');
+    return '<section class="tiles"><div class="tile"><b>' + d.st.cur + '</b><span>السلسلة الحالية</span></div><div class="tile"><b>' + d.st.best + '</b><span>أفضل سلسلة</span></div>' +
+      '<div class="tile"><b>' + tot.sessions + '</b><span>تمارين مكتملة</span></div><div class="tile"><b>' + tot.reps + '</b><span>مجموع التكرارات</span></div></section>' +
+      '<p class="note" style="margin-top:-6px">السلسلة هي عدد التمارين المتتالية دون تفويت يوم تمرين. أيام الراحة لا تكسرها.</p>' +
+      '<section class="card"><h2 class="section-title">آخر 8 أسابيع</h2><div class="bars" aria-label="عدد التمارين في كل أسبوع">' + bars + '</div></section>' +
+      '<section><h2 class="section-title">أرقامك القياسية</h2>' + pbHTML + '</section>' +
+      '<section class="card"><h2 class="section-title">آخر التمارين</h2>' + (hist ? '<ul class="hist">' + hist + '</ul>' : '<p class="empty">لا توجد تمارين مسجلة بعد.</p>') + '</section>';
+  }
+
+  function onboardingHTML() {
+    const lv = Object.keys(LEVELS).map((k) => '<button class="level" data-act="pick" data-level="' + k + '" aria-pressed="' + (pick === k) + '"><b>' + LEVELS[k].name + '</b><span>' + LEVELS[k].desc + '</span><span>تحتاج: ' + LEVELS[k].gear + '</span></button>').join('');
+    return '<section class="intro"><p class="eyebrow">خطة 12 أسبوعاً · 4 تمارين أسبوعياً</p><h1>ابنِ جدارك طوبة بعد طوبة.</h1>' + wallHTML(0) +
+      '<p>كل تمرين تكمله يضيف طوبة. 48 طوبة هي 12 أسبوعاً وثلاث مراحل. اختر مستواك وابدأ من اليوم.</p><div class="levels">' + lv + '</div>' +
+      '<button class="btn primary big" data-act="begin">ابدأ الخطة</button></section>';
+  }
+
+  function render() {
+    const settingsBtn = $('#btn-settings');
+    if (!state.settings) {
+      document.body.classList.add('no-tabs');
+      settingsBtn.hidden = true;
+      $('#view').innerHTML = onboardingHTML();
+      return;
+    }
+    document.body.classList.remove('no-tabs');
+    settingsBtn.hidden = false;
+    const d = derive();
+    $('#view').innerHTML = tab === 'plan' ? planHTML(d) : tab === 'progress' ? progressHTML(d) : homeHTML(d);
+    document.querySelectorAll('#tabs button').forEach((b) => {
+      if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+
+  /* ================= sheets ================= */
+  function openSheet(html) {
+    const s = $('#sheet');
+    s.innerHTML = '<div class="sheet-bg" data-act="sheet-close"></div><div class="sheet-panel" role="dialog" aria-modal="true">' + html + '</div>';
+    s.hidden = false;
+  }
+  function closeSheet() { const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; }
+
+  function openDay(wd) {
+    const kind = SCHEDULE[wd];
+    if (!kind) return;
+    const d = derive();
+    const b = IW.buildSession(state.settings.level, kind, d.done);
+    const items = b.ex.map((e) => '<li><b><span>' + esc(e.name) + '</span><span class="tg">' + tgText(e, e.n) + '</span></b><span>' + esc(e.tip) + '</span></li>').join('');
+    openSheet('<h3>' + DAY_NAMES[wd] + ' · ' + KINDS[kind].name + '</h3><p class="note">المرحلة ' + b.phase + ' · ' + b.ex.length + ' تمارين · راحة ' + b.rest + ' ثانية بين المجموعات</p><ul class="ex-list">' + items + '</ul><button class="btn ghost" data-act="sheet-close">إغلاق</button>');
+  }
+
+  function cloudNote() {
+    if (cloud.failed) return 'تعذر الحفظ في حسابك آخر مرة. بياناتك محفوظة على هذا الجهاز.';
+    if (cloud.status === 'on') return 'بياناتك محفوظة في حسابك وتظهر على أي جهاز تفتح منه هذه الصفحة.';
+    if (cloud.status === 'off') return 'بياناتك محفوظة في هذا المتصفح فقط. مسح بيانات المتصفح يحذفها.';
+    return 'جارٍ الاتصال بحسابك لحفظ بياناتك…';
+  }
+
+  function openSettings() {
+    const lv = Object.keys(LEVELS).map((k) => '<button data-act="level" data-level="' + k + '" aria-pressed="' + (state.settings.level === k) + '">' + LEVELS[k].name + '</button>').join('');
+    openSheet('<h3>الإعدادات</h3><div><p class="eyebrow" style="margin-bottom:6px">المستوى</p><div class="seg">' + lv + '</div><p class="note" style="margin-top:6px">يتغير مستوى التمارين القادمة فقط.</p></div>' +
+      '<p class="note">' + cloudNote() + '</p><p class="note">لا توجد تنبيهات تذكير في هذه النسخة.</p>' +
+      '<button class="btn danger" data-act="reset-ask">مسح كل البيانات</button><button class="btn ghost" data-act="sheet-close">إغلاق</button>');
+  }
+
+  function resetAll() {
+    Object.keys(state.logs).forEach((k) => cloudDel('d-' + k));
+    cloudDel('settings');
+    state.settings = null; state.logs = {};
+    lsDel(LS_KEY); lsDel(LS_SESS);
+    tab = 'home'; pick = 'b';
+    closeSheet(); render();
+  }
+
+  /* ================= workout session ================= */
+  let S = null, tickId = null, wake = null, actx = null;
+
+  function persistSession() {
+    if (S && S.mode !== 'done') lsSet(LS_SESS, JSON.stringify(S, (k, v) => (k === 'hold' || k === 'log' ? undefined : v)));
+  }
+  const clearSession = () => lsDel(LS_SESS);
+  function loadSession() {
+    try {
+      const o = JSON.parse(lsGet(LS_SESS) || 'null');
+      if (o && o.date === todayKey() && !state.logs[o.date] && Array.isArray(o.ex)) return o;
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function primeAudio() {
+    try {
+      if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); }
+      if (actx && actx.state === 'suspended') actx.resume();
+    } catch (e) { /* audio may be blocked */ }
+  }
+  function beep(n) {
+    try {
+      if (!actx) return;
+      for (let i = 0; i < n; i++) {
+        const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.26;
+        o.type = 'sine'; o.frequency.value = (n > 1 && i === n - 1) ? 1040 : 820;
+        o.connect(g); g.connect(actx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        o.start(t); o.stop(t + 0.22);
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* ignore */ } }
+  async function requestWake() {
+    try {
+      if (navigator.wakeLock && !wake) {
+        wake = await navigator.wakeLock.request('screen');
+        wake.addEventListener('release', () => { wake = null; });
+      }
+    } catch (e) { wake = null; }
+  }
+  function releaseWake() { try { if (wake) wake.release(); } catch (e) { /* ignore */ } wake = null; }
+
+  function startSession() {
+    const d = derive();
+    const kind = IW.kindFor(d.t);
+    if (!kind || state.logs[d.t]) return;
+    primeAudio();
+    const b = IW.buildSession(state.settings.level, kind, d.done);
+    S = {
+      date: d.t, kind, level: state.settings.level, phase: b.phase, rest: b.rest, startedAt: Date.now(),
+      ex: b.ex.map((e) => Object.assign({}, e, { rec: [] })), e: 0, s: 0, mode: 'work', restEnd: 0, restTotal: 0, val: b.ex[0].target, hold: null
+    };
+    persistSession();
+    openSession();
+  }
+
+  function resumeSession() {
+    const o = loadSession();
+    if (!o) { render(); return; }
+    S = o; S.hold = null;
+    if (S.mode === 'rest' && Date.now() >= S.restEnd) S.mode = 'work';
+    primeAudio();
+    openSession();
+  }
+
+  function openSession() {
+    document.body.classList.add('lock');
+    $('#session').hidden = false;
+    renderSession();
+    clearInterval(tickId);
+    tickId = setInterval(onTick, 250);
+    requestWake();
+  }
+
+  function closeSession() {
+    clearInterval(tickId); tickId = null;
+    const el = $('#session'); el.hidden = true; el.innerHTML = '';
+    document.body.classList.remove('lock');
+    releaseWake();
+    S = null;
+    render();
+  }
+
+  function renderSession() {
+    if (!S) return;
+    const el = $('#session');
+    if (S.mode === 'done') { el.innerHTML = summaryHTML(); return; }
+    const ex = S.ex[S.e];
+    const total = S.ex.reduce((a, e) => a + e.n, 0);
+    const doneSets = S.ex.reduce((a, e) => a + e.rec.length, 0);
+    let segs = '';
+    for (let i = 0; i < total; i++) segs += '<i class="' + (i < doneSets ? 'on' : (i === doneSets ? 'cur' : '')) + '"></i>';
+    const head = '<div class="s-head"><button class="icon-btn" data-act="exit" aria-label="إنهاء التمرين">' + SVG_X + '</button><div class="s-title"><b>' + KINDS[S.kind].name + '</b><span>المرحلة ' + S.phase + ' · تمرين ' + (S.e + 1) + ' من ' + S.ex.length + '</span></div><div class="s-clock" id="s-clock">0:00</div></div><div class="segs">' + segs + '</div>';
+    el.innerHTML = '<div class="s-wrap">' + head + (S.mode === 'rest' ? restHTML(ex) : workHTML(ex)) + '</div>';
+    onTick();
+  }
+
+  function workHTML(ex) {
+    const isHold = ex.type === 'h';
+    const prev = ex.rec.length ? '<div class="s-prev">' + ex.rec.map((v, i) => '<span class="chip">' + ltr((i + 1) + ': ' + v) + '</span>').join('') + '</div>' : '';
+    let mid, foot;
+    if (S.hold) {
+      mid = '<div class="holdbox"><div class="val" id="hold-t">0:00</div><p class="stepper-label">ثبّت. يُسجَّل تلقائياً عند انتهاء العدّ.</p></div>';
+      foot = '<button class="btn primary big" data-act="hold-stop">إنهاء وتسجيل</button><button class="btn ghost" data-act="hold-cancel">إلغاء العدّ</button>';
+    } else {
+      mid = '<div><div class="stepper"><button data-act="dec" aria-label="أنقص">−</button><div class="val" id="val">' + S.val + '</div><button data-act="inc" aria-label="زِد">+</button></div><p class="stepper-label">' + (isHold ? 'الثواني' : 'التكرارات') + (ex.per ? ' لكل رجل' : '') + '</p></div>';
+      foot = isHold
+        ? '<button class="btn primary big" data-act="hold-start">ابدأ العدّ التنازلي</button><button class="btn ghost" data-act="set-done">سجّل بدون عدّ</button>'
+        : '<button class="btn primary big" data-act="set-done">خلصت المجموعة</button>';
+    }
+    return '<div class="s-body"><p class="s-set">المجموعة ' + (S.s + 1) + ' من ' + ex.n + '</p><h2 class="s-name">' + esc(ex.name) + '</h2>' +
+      '<p class="s-target">الهدف <b>' + ex.target + '</b> ' + (isHold ? 'ثانية' : 'تكرار') + (ex.per ? ' لكل رجل' : '') + '</p><p class="s-tip">' + esc(ex.tip) + '</p>' + mid + prev + '</div><div class="s-foot">' + foot + '</div>';
+  }
+
+  function restHTML(ex) {
+    return '<div class="s-body"><div class="rest-box"><p class="s-set">راحة</p><div class="ring"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="prg" id="ring-p" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg><b id="rest-t">0:00</b></div>' +
+      '<p class="next-up">التالي<b>' + esc(ex.name) + '</b>المجموعة ' + (S.s + 1) + ' من ' + ex.n + ' · الهدف ' + ltr(ex.target + (ex.type === 'h' ? ' ث' : '')) + (ex.per ? ' لكل رجل' : '') + '</p></div></div>' +
+      '<div class="s-foot"><div class="btn-row"><button class="btn ghost" data-act="rest-add">+15 ث</button><button class="btn primary" data-act="rest-skip">ابدأ الآن</button></div></div>';
+  }
+
+  function summaryHTML() {
+    const d = derive(), lg = S.log, t = totalsOfLog(lg);
+    return '<div class="s-wrap"><div class="s-body sum"><div class="drop-brick">' + d.done + '</div><h2>تمت إضافة طوبة إلى جدارك</h2>' +
+      '<p class="muted">' + KINDS[lg.kind].name + ' · المرحلة ' + lg.phase + (lg.partial ? ' · تمرين جزئي' : '') + '</p>' +
+      '<div class="done-box"><div class="kpi"><b>' + Math.max(1, Math.round(lg.secs / 60)) + '</b><span>دقيقة</span></div><div class="kpi"><b>' + t.sets + '</b><span>مجموعة</span></div>' +
+      '<div class="kpi"><b>' + t.reps + '</b><span>تكرار</span></div><div class="kpi"><b>' + d.st.cur + '</b><span>سلسلة</span></div></div></div>' +
+      '<div class="s-foot"><button class="btn primary big" data-act="sum-close">رجوع</button></div></div>';
+  }
+
+  function onTick() {
+    if (!S || S.mode === 'done') return;
+    const now = Date.now();
+    const c = $('#s-clock'); if (c) c.textContent = mmss((now - S.startedAt) / 1000);
+    if (S.mode === 'rest') {
+      const left = Math.max(0, (S.restEnd - now) / 1000);
+      const t = $('#rest-t'); if (t) t.textContent = mmss(Math.ceil(left));
+      const p = $('#ring-p');
+      if (p) p.style.strokeDashoffset = (339.3 * (1 - Math.min(1, left / (S.restTotal / 1000)))).toFixed(1);
+      if (left <= 0) endRest(true);
+    } else if (S.hold) {
+      const left = Math.max(0, (S.hold.end - now) / 1000);
+      const t = $('#hold-t'); if (t) t.textContent = mmss(Math.ceil(left));
+      if (left <= 0) { beep(3); buzz([150, 80, 150]); completeSet(S.hold.target); }
+    }
+  }
+
+  function completeSet(v) {
+    const ex = S.ex[S.e];
+    ex.rec.push(v);
+    S.hold = null;
+    let last = false;
+    if (S.s + 1 < ex.n) S.s++;
+    else if (S.e + 1 < S.ex.length) { S.e++; S.s = 0; }
+    else last = true;
+    if (last) { finishSession(false); return; }
+    S.val = S.ex[S.e].target;
+    S.mode = 'rest';
+    S.restTotal = S.rest * 1000;
+    S.restEnd = Date.now() + S.restTotal;
+    persistSession();
+    renderSession();
+  }
+
+  function endRest(auto) {
+    S.mode = 'work';
+    persistSession();
+    if (auto) { beep(2); buzz(200); }
+    renderSession();
+  }
+
+  function finishSession(partial) {
+    const log = {
+      date: S.date, kind: S.kind, level: S.level, phase: S.phase, startedAt: S.startedAt,
+      secs: Math.min(10800, Math.round((Date.now() - S.startedAt) / 1000)), partial: !!partial,
+      ex: S.ex.filter((e) => e.rec.length).map((e) => ({ name: e.name, type: e.type, per: e.per, target: e.target, sets: e.rec.slice() }))
+    };
+    saveLog(log);
+    clearSession();
+    S.mode = 'done'; S.log = log; S.hold = null;
+    beep(3); buzz([200, 80, 200, 80, 300]);
+    releaseWake();
+    renderSession();
+  }
+
+  function askExit() {
+    const total = S.ex.reduce((a, e) => a + e.n, 0);
+    const doneSets = S.ex.reduce((a, e) => a + e.rec.length, 0);
+    const canSave = doneSets > 0 && doneSets / total >= 0.5;
+    openSheet('<h3>إنهاء التمرين؟</h3><p class="note">أنجزت ' + doneSets + ' من ' + total + ' مجموعة.</p><button class="btn ghost" data-act="sheet-close">كمّل التمرين</button>' +
+      (canSave ? '<button class="btn primary" data-act="exit-save">احفظ ما أنجزته</button>' : '<p class="note">يمكنك حفظ التمرين بعد إنجاز نصف المجموعات على الأقل.</p>') +
+      '<button class="btn danger" data-act="exit-discard">ألغِ بدون حفظ</button>');
+  }
+
+  /* ================= events ================= */
+  const stepOf = () => (S.ex[S.e].type === 'h' ? 5 : 1);
+  const ACTS = {
+    tab: (b) => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); },
+    settings: openSettings,
+    pick: (b) => { pick = b.dataset.level; render(); },
+    begin: () => { state.settings = { level: pick, start: todayKey(), v: 1 }; saveSettings(); tab = 'home'; render(); window.scrollTo(0, 0); },
+    level: (b) => { state.settings.level = b.dataset.level; saveSettings(); openSettings(); render(); },
+    day: (b) => openDay(+b.dataset.wd),
+    start: startSession,
+    resume: resumeSession,
+    'discard-ask': () => openSheet('<h3>إلغاء التمرين الجاري؟</h3><p class="note">ما أنجزته في هذا التمرين لن يُحفظ.</p><button class="btn ghost" data-act="sheet-close">رجوع</button><button class="btn danger" data-act="discard-yes">إلغاء التمرين</button>'),
+    'discard-yes': () => { clearSession(); closeSheet(); render(); },
+    'sheet-close': closeSheet,
+    'reset-ask': () => openSheet('<h3>مسح كل البيانات؟</h3><p class="note">سيُحذف جدارك وكل تمارينك المسجلة ولا يمكن التراجع.</p><button class="btn ghost" data-act="sheet-close">تراجع</button><button class="btn danger" data-act="reset-yes">نعم، امسح كل شيء</button>'),
+    'reset-yes': resetAll,
+    exit: askExit,
+    'exit-save': () => { closeSheet(); finishSession(true); },
+    'exit-discard': () => { closeSheet(); clearSession(); closeSession(); },
+    inc: () => { S.val = Math.min(999, S.val + stepOf()); const v = $('#val'); if (v) v.textContent = S.val; persistSession(); },
+    dec: () => { S.val = Math.max(1, S.val - stepOf()); const v = $('#val'); if (v) v.textContent = S.val; persistSession(); },
+    'set-done': () => { primeAudio(); completeSet(S.val); },
+    'hold-start': () => { primeAudio(); const now = Date.now(); S.hold = { start: now, end: now + S.val * 1000, target: S.val }; renderSession(); },
+    'hold-stop': () => { const el = Math.max(1, Math.round((Date.now() - S.hold.start) / 1000)); completeSet(Math.min(el, S.hold.target)); },
+    'hold-cancel': () => { S.hold = null; renderSession(); },
+    'rest-add': () => { S.restEnd += 15000; S.restTotal += 15000; persistSession(); onTick(); },
+    'rest-skip': () => endRest(false),
+    'sum-close': closeSession
+  };
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const fn = ACTS[b.dataset.act];
+    if (fn) fn(b);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && S && S.mode !== 'done') { requestWake(); onTick(); }
+    else if (document.visibilityState === 'visible' && state.settings) render();
+  });
+
+  /* ================= start ================= */
+  loadLocal();
+  if (!loadSession()) clearSession();
+  render();
+  initCloud();
+  setTimeout(() => { if (cloud.status === 'pending') cloud.status = 'off'; }, 12000);
+})();
+
+</script>
+</body>
+</html>
