@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NQ1Hmbn7qE8N1P5/9cCcMLDhMdJfUFnuTWu9Q8HG4xM=' 'sha256-PLW3T12Ef2oXe7WCLn967dXsB/nb6WAwxqd0RSIegys=' 'sha256-ZTLo9l+bh7XZPbB+nlDc5fL1/FYi4QzCLik1j+4fqeE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NQ1Hmbn7qE8N1P5/9cCcMLDhMdJfUFnuTWu9Q8HG4xM=' 'sha256-lAttRoLHbGwyoccCyXENOC4ViSHjf5Q/JhLpjxE3Ksw=' 'sha256-G4lkjJcK0jEySr8uSO7G1RlWhk+KIXFAvySML/buol8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Iron Wall</title>
 <meta name="theme-color" content="#141211">
@@ -705,15 +705,22 @@ button.mchip { min-height: 36px; }
     const T = o.period || 3600;
     let raf = 0, stopped = false, last = 0, t0 = performance.now();
     const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const keys = o.keys && o.keys.length > 1 ? o.keys : null; // several poses in a row, for multi-stage moves
     function at(u) { // u in 0..1 pose blend
       svg.innerHTML = frame(props, mix(a, b, u));
+    }
+    function atKeys(ph) { // ph in 0..1 across the whole loop: keys[0] -> ... -> keys[n-1] -> keys[0]
+      const n = keys.length, x = ph * n, i = Math.min(n - 1, Math.floor(x)), f = x - i;
+      const u = f < 0.25 ? 0 : ease((f - 0.25) / 0.75);
+      svg.innerHTML = frame(props, mix(keys[i], keys[(i + 1) % n], u));
     }
     function loop(now) {
       if (stopped) return;
       raf = requestAnimationFrame(loop);
       if (now - last < 33) return; // about 30 fps is plenty for a few limbs
       last = now;
-      const ph = ((now - t0) % T) / T; // 0..1
+      const ph = ((now - t0) % (keys ? T * keys.length / 3.6 : T)) / (keys ? T * keys.length / 3.6 : T); // 0..1
+      if (keys) { atKeys(ph); return; }
       let u;
       if (ph < 0.12) u = 0; else if (ph < 0.5) u = ease((ph - 0.12) / 0.38);
       else if (ph < 0.62) u = 1; else u = 1 - ease((ph - 0.62) / 0.38);
@@ -749,17 +756,41 @@ button.mchip { min-height: 36px; }
     const T = leg + L.torso, dx = sx - st[0];
     return lineY(st, leg, st[1] - Math.sqrt(Math.max(0, T * T - dx * dx)));
   }
+  // Point at distance l1 from a and l2 from b, on the upper side (smaller y) when up is true. Used to place a hip
+  // between a fixed ankle (or knee) and a fixed shoulder.
+  function tri(a, b, l1, l2, up) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 0.001;
+    const dd = Math.min(l1 + l2 - 0.01, Math.max(Math.abs(l1 - l2) + 0.01, d));
+    const x = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    const ux = dx / d, uy = dy / d;
+    const p1 = [a[0] + ux * x - uy * h, a[1] + uy * x + ux * h], p2 = [a[0] + ux * x + uy * h, a[1] + uy * x - ux * h];
+    return (p1[1] < p2[1]) === !!up ? p1 : p2;
+  }
+  // Body from a fixed ankle A (straight leg) to a fixed shoulder S: returns { hip, torso } for the rig.
+  function body(A, S, leg, up) {
+    const hip = tri(A, S, leg == null ? L.th + L.sh : leg, L.torso, up !== false);
+    return { hip, torso: deg(Math.atan2(hip[1] - S[1], S[0] - hip[0])) };
+  }
   const FAMILIES = {
     push: { name: 'الدفع', sub: 'صدر · كتف · ترايسبس', order: [] },
     pull: { name: 'السحب', sub: 'ظهر · بايسبس', order: [] },
-    squat: { name: 'السكوات', sub: 'أرجل · أرداف', order: [] }
+    squat: { name: 'السكوات', sub: 'أرجل · أرداف', order: [] },
+    vpush: { name: 'الدفع العمودي', sub: 'كتف · ترايسبس', order: [] },
+    dip: { name: 'الغطس', sub: 'ترايسبس · صدر', order: [] },
+    plank: { name: 'البلانك', sub: 'بطن · ثبات الجذع', order: [] },
+    abs: { name: 'البطن', sub: 'بطن · أسفل البطن', order: [] },
+    prone: { name: 'الظهر على الأرض', sub: 'أسفل الظهر · كتف خلفي', order: [] },
+    hang: { name: 'التعليق', sub: 'قبضة · كتف', order: [] },
+    hips: { name: 'الجسر', sub: 'أرداف · خلفي الفخذ', order: [] },
+    calf: { name: 'السمانة', sub: 'ربلة الساق', order: [] },
+    full: { name: 'الجسم كامل', sub: 'قوة وتحمل', order: [] }
   };
   const ALL = [];
   const IWM = {
-    all: ALL, fam: FAMILIES, G, lineY, lineX,
+    all: ALL, fam: FAMILIES, G, lineY, lineX, tri, body,
     add(list) { list.forEach((m) => { ALL.push(m); FAMILIES[m.family].order.push(m.id); }); },
     get(id) { return ALL.find((m) => m.id === id) || null; },
-    byName(n) { return ALL.find((m) => m.name === n) || null; },
+    byName(n) { return ALL.find((m) => m.name === n || (m.alias && m.alias.indexOf(n) >= 0)) || null; },
     ladder(m) { return FAMILIES[m.family].order.map((id) => ALL.find((x) => x.id === id)); }
   };
 
@@ -884,7 +915,7 @@ const wallHandY = wTop.S[1];
     const top = { hip: [barX - 14, barY + 14 + 60], torso: 90 + lean };
     const pose = (b, k) => ({
       hip: b.hip, torso: b.torso, hand: [barX, barY],
-      foot: [b.hip[0] - 26, b.hip[1] + 62], fa: -75, arm: elbow, leg: -1, hd: k
+      foot: [b.hip[0] - 26, b.hip[1] + 48], fa: -75, arm: elbow, leg: -1, hd: k
     });
     return { props: [{ t: 'rod', x: barX, y: barY }], hang: pose(hang, 0), top: pose(top, -12) };
   }
@@ -1056,7 +1087,7 @@ const wallHandY = wTop.S[1];
       beginner: 'جرّب أولاً بدون كرسي (لانجز ثابت) ثم ارفع القدم الخلفية على كرسي منخفض.'
     },
     {
-      id: 'sq-jump', family: 'squat', name: 'سكوات قفز', kind: 'r',
+      id: 'sq-jump', family: 'squat', view: '0 -14 320 234', name: 'سكوات قفز', kind: 'r',
       muscles: { p: ['quad', 'glute', 'calf'], s: ['ham', 'abs', 'erector'] },
       props: [], start: jumpDn, end: jumpUp,
       cap: ['الاستعداد للقفز', 'في الهواء'],
@@ -1076,6 +1107,413 @@ const wallHandY = wTop.S[1];
       mistakes: ['ارتفاع الكعب عن الأرض.', 'سقوط الركبة للداخل.', 'النزول بسرعة.'],
       breath: 'شهيق للنزول، زفير مع الصعود.',
       beginner: 'احرص أولاً على 12 تكراراً نظيفاً من السكوات البلغاري لكل رجل قبل هذه الحركة.'
+    }
+  ]);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Iron Wall: vertical push (pike) and dip families. Loaded after moves.js. */
+(function (root) {
+  'use strict';
+  const F = root.IWFig, M = root.IWM;
+  const G = F.G, L = F.L;
+
+  /* ---------- pike push-up: hands on the floor, hips high, head goes down between the hands ---------- */
+  const PIKE_VIEW = '0 60 320 150';
+  const OX = 56;
+  function pike(boxH) {
+    const A = [OX + 40, G - 14 - boxH];                   // toes (on the floor or on a box)
+    const H = [OX + 160, G];                              // hands
+    const Stop = boxH ? [OX + 136, G - 56] : [OX + 130, G - 54];
+    const Sbot = boxH ? [OX + 152, G - 34] : [OX + 150, G - 30];
+    const pose = (S) => {
+      const b = M.body(A, S, 82, true);
+      return { hip: b.hip, torso: b.torso, hand: H, foot: A, fa: -70, arm: 1, leg: -1, hd: 0 };
+    };
+    const props = boxH ? [{ t: 'rect', x: OX + 6, y: G - boxH, w: 52, h: boxH }] : [];
+    return { props, start: pose(Stop), end: pose(Sbot) };
+  }
+  const pk = pike(0), pkh = pike(42);
+
+  /* ---------- dips ---------- */
+  // Chair dip: hands on the front edge of a chair behind the body, feet on the floor in front, knees bent.
+  const HX = 170, HY = G - 46;
+  const chair = [
+    { t: 'rect', x: HX - 56, y: G - 46, w: 60, h: 8 },
+    { t: 'rect', x: HX - 56, y: G - 100, w: 8, h: 54 },
+    { t: 'rect', x: HX - 52, y: G - 38, w: 6, h: 38 }, { t: 'rect', x: HX - 4, y: G - 38, w: 6, h: 38 }
+  ];
+  const chairPose = (S) => ({ hip: [S[0] + 4, S[1] + 60], torso: 94, hand: [HX, HY], foot: [HX + 66, G - 4], fa: 0, arm: 1, leg: -1, hd: 0 });
+  const cdTop = chairPose([HX + 14, HY - 60]), cdBot = chairPose([HX + 22, HY - 34]);
+
+  // Parallel-bar dip: the bar is seen end-on; the body hangs between the bars with knees bent behind.
+  const BX = 165, BY = G - 92;
+  const parPose = (S, fy) => {
+    const hip = F.add(S, F.dir(80), -L.torso);
+    return { hip, torso: 80, hand: [BX, BY], foot: [hip[0] - 30, hip[1] + fy], fa: -75, arm: 1, leg: -1, hd: 0 };
+  };
+  const pdTop = parPose([BX - 3, BY - 60], 50), pdBot = parPose([BX + 4, BY - 30], 44);
+
+  M.add([
+    {
+      id: 'vp-pike', family: 'vpush', view: PIKE_VIEW, name: 'ضغط بايك', kind: 'r',
+      muscles: { p: ['delt_f', 'tric'], s: ['pec', 'serr', 'trap', 'abs'] },
+      props: pk.props, start: pk.start, end: pk.end,
+      cap: ['الورك عالٍ والذراعان ممدودتان', 'الرأس بين اليدين قرب الأرض'],
+      why: 'الجسم على شكل حرف V مقلوب فيصير الدفع للأعلى شبه عمودي، فيعمل الكتف أكثر من الصدر. هو الأساس للوقوف على اليدين.',
+      steps: ['ضع يديك على الأرض بعرض الكتفين وارفع الورك عالياً ليصير جسمك حرف V مقلوباً.', 'قرّب قدميك من يديك قدر ما تستطيع والساقان مستقيمتان تقريباً.', 'اثنِ المرفقين وأنزل رأسك نحو الأرض بين يديك.', 'ادفع الأرض حتى تفرد الذراعين وعُد إلى شكل V.'],
+      mistakes: ['ترك الورك ينزل فتتحول الحركة إلى ضغط عادي.', 'تقوّس الظهر بدل تحريك الكتفين.', 'النزول السريع على الرأس. انزل بتحكم وتوقف قبل الأرض بقليل.'],
+      breath: 'شهيق للنزول، زفير مع الدفع.',
+      beginner: 'إن كان نزول الرأس صعباً فانزل نصف المدى فقط وزد تدريجياً. ارفع الورك لأعلى ما يمكن في كل تكرار.'
+    },
+    {
+      id: 'vp-pike-hi', family: 'vpush', view: PIKE_VIEW, name: 'ضغط بايك مرتفع', kind: 'r',
+      muscles: { p: ['delt_f', 'tric'], s: ['pec', 'serr', 'trap', 'abs'] },
+      props: pkh.props, start: pkh.start, end: pkh.end,
+      cap: ['القدمان على كرسي والورك عالٍ', 'الرأس بين اليدين قرب الأرض'],
+      why: 'رفع القدمين يقرّب جسمك من الوضع العمودي، فيزيد الحمل على الكتفين والترايسبس. هو أقرب خطوة قبل الوقوف على اليدين.',
+      steps: ['ضع قدميك على كرسي أو حافة ثابتة وضع يديك على الأرض بعرض الكتفين.', 'ارفع الورك عالياً والساقان مستقيمتان تقريباً.', 'اثنِ المرفقين وأنزل رأسك قرب الأرض بين يديك.', 'ادفع بقوة حتى تفرد الذراعين.'],
+      mistakes: ['استخدام كرسي غير ثابت قد ينزلق.', 'إبعاد القدمين عن اليدين فيقل الميل ويضعف الحمل.', 'ثني الرقبة وإنزال الذقن نحو الصدر.'],
+      breath: 'شهيق للنزول، زفير مع الدفع.',
+      beginner: 'ابدأ بالضغط البايك على الأرض. حين تؤدي 3 × 12 بسهولة ارفع قدميك على حافة منخفضة ثم أعلى.'
+    },
+    {
+      id: 'dip-chair', family: 'dip', view: '0 60 320 150', name: 'غطس الكرسي', kind: 'r',
+      muscles: { p: ['tric', 'pec'], s: ['delt_f', 'serr', 'forearm'] },
+      props: chair, start: cdTop, end: cdBot,
+      cap: ['الذراعان ممدودتان', 'المرفقان بزاوية قائمة'],
+      why: 'الترايسبس يرفع تقريباً وزن جسمك كله، مع مساهمة من الصدر السفلي والكتف الأمامي. مدخل سهل إلى الغطس.',
+      steps: ['اجلس على حافة كرسي ثابت وضع كفيك بجانب الورك وأصابعك للأمام.', 'ارفع وركك عن الكرسي وقدماك على الأرض وركبتاك مثنيتان.', 'انزل بثني المرفقين للخلف حتى يصيرا بزاوية قائمة تقريباً والظهر قريب من الكرسي.', 'ادفع بكفيك حتى تفرد الذراعين.'],
+      mistakes: ['إبعاد الورك كثيراً عن الكرسي فيجهد الكتفين.', 'فتح المرفقين للجانبين بدل تمريرهما للخلف.', 'النزول أعمق من زاوية قائمة فيجهد الكتف.'],
+      breath: 'شهيق للنزول، زفير مع الدفع.',
+      beginner: 'استخدم كرسياً ثابتاً مسنوداً إلى الحائط. ثنيُ الركبتين أكثر يسهّل الحركة، ومدّ الساقين تدريجياً يصعّبها.'
+    },
+    {
+      id: 'dip-par', family: 'dip', view: '0 0 320 212', name: 'غطس متوازي', kind: 'r',
+      muscles: { p: ['tric', 'pec'], s: ['delt_f', 'serr', 'lat', 'abs'] },
+      props: [{ t: 'rod', x: BX, y: BY }], start: pdTop, end: pdBot,
+      cap: ['الذراعان ممدودتان', 'المرفقان بزاوية قائمة'],
+      why: 'أقوى نسخة: ترفع جسمك كله بين عمودين، فيعمل الترايسبس والصدر السفلي بكل قوتهما.',
+      steps: ['امسك العمودين (أو كرسيين ثابتين) وارفع جسمك بذراعين ممدودتين وقدماك مثنيتان خلفك.', 'ثبّت الكتفين بعيداً عن الأذنين وانحنِ قليلاً للأمام.', 'انزل ببطء بثني المرفقين حتى زاوية قائمة تقريباً.', 'ادفع بقوة حتى تفرد الذراعين.'],
+      mistakes: ['النزول أكثر من اللازم فيجهد الكتف.', 'رفع الكتفين نحو الأذنين.', 'التأرجح بالقدمين لأخذ زخم.'],
+      breath: 'شهيق للنزول، زفير مع الدفع.',
+      beginner: 'لا تستطيع 5 تكرارات؟ ارجع إلى غطس الكرسي أو انزل نصف المدى. وإن استخدمت كرسيين فتأكد من ثباتهما.'
+    }
+  ]);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Iron Wall: plank and abs families (core). Loaded after moves.js. */
+(function (root) {
+  'use strict';
+  const F = root.IWFig, M = root.IWM;
+  const G = F.G, L = F.L;
+  const FLAT = G - 4;                 // body line when lying on the floor
+  const LIE_VIEW = '0 110 320 108';
+
+  /* ---------- forearm plank (start = hips sag, the common fault; end = straight line) ---------- */
+  const PA = [94, G - 14];
+  const pTop = M.lineY(PA, 82, G - 34);                         // straight line, elbow under shoulder
+  const plankPose = (hip, torso) => ({ hip, torso, hand: [pTop.S[0] + 30, G - 2], foot: PA, fa: -70, arm: 1, leg: -1, hd: 0 });
+  const sagHip = F.add(pTop.S, F.dir(19), -L.torso);
+
+  /* ---------- knee plank (start = hips piked, knee slid forward; end = straight line from knee) ---------- */
+  const K = [90, G - 3];
+  const kLine = M.lineY(K, L.th, G - 34);
+  const kPose = (hip, torso, knee) => ({ hip, torso, hand: [kLine.S[0] + 30, G - 2], knee, shin: 158, foot: knee, fa: 150, arm: 1, hd: 0 });
+  const K2 = [K[0] + 8, K[1]];
+  const kHigh = M.tri(K2, kLine.S, L.th, L.torso, true);
+  const kHighT = Math.atan2(kHigh[1] - kLine.S[1], kLine.S[0] - kHigh[0]) * 180 / Math.PI;
+
+  /* ---------- lying on the back ---------- */
+  const HX = 140, HIP = [HX, FLAT];
+  // legs and arms for a lying pose. a = leg angle (180 = along the floor), t = torso angle, ar = arm angle
+  function lie(t, a, ar, o) {
+    const S = F.add(HIP, F.dir(t), L.torso);
+    return Object.assign({ hip: HIP, torso: t, hand: F.add(S, F.dir(ar), 61.8), foot: F.add(HIP, F.dir(a), 82), fa: a - 90, arm: -1, leg: 1, hd: 0 }, o || {});
+  }
+  const hollowDn = lie(0, 180, 0);
+  const hollowUp = lie(14, 160, 10);
+
+  // leg raise: hips and back stay on the floor, straight legs swing from the floor up to vertical
+  const LHX = 170, LHIP = [LHX, FLAT];
+  const lrPose = (a) => {
+    const S = F.add(LHIP, F.dir(0), L.torso);
+    return { hip: LHIP, torso: 0, hand: [S[0] - 60, G - 3], foot: F.add(LHIP, F.dir(a), 82), fa: a - 90, arm: 1, leg: 1, hd: 0 };
+  };
+  // knee raise: feet flat, then knees over the hips with the shins level
+  const krPose = (foot, fa) => ({ hip: LHIP, torso: 0, hand: [LHIP[0] + 60 - 60, G - 3], foot, fa, arm: 1, leg: 1, hd: 0 });
+
+  M.add([
+    {
+      id: 'plank-knee', family: 'plank', view: '0 60 320 150', name: 'بلانك من الركبتين', kind: 'h',
+      muscles: { p: ['abs', 'obl'], s: ['serr', 'delt_f', 'glute', 'erector'] },
+      props: [], start: kPose(kHigh, kHighT, K2), end: kPose(kLine.hip, kLine.torso, K),
+      cap: ['الورك مرتفع (خطأ شائع)', 'خط مستقيم من الركبة إلى الكتف'],
+      why: 'نسخة أخف من البلانك: تتعلم فيها شدّ البطن وإبقاء الجسم خطاً مستقيماً بحمل أقل على الجذع.',
+      steps: ['اركع على فرشة وضع ساعديك على الأرض والمرفقان تحت الكتفين مباشرة.', 'اجعل الجسم خطاً مستقيماً من الركبتين إلى الرأس.', 'اشدّ البطن كأنك تضم السرة للداخل وشدّ الأرداف.', 'ثبّت المدة المطلوبة وتنفس بهدوء.'],
+      mistakes: ['رفع الورك عالياً حتى يصير شكل V.', 'هبوط الظهر السفلي نحو الأرض.', 'رفع الكتفين نحو الأذنين أو إسقاط الرأس.'],
+      breath: 'تنفس بانتظام وأنت ثابت ولا تحبس النفس.',
+      beginner: 'ابدأ بـ 15 إلى 20 ثانية. حين تثبّت 40 ثانية بشكل نظيف انتقل إلى البلانك العادي.'
+    },
+    {
+      id: 'plank', family: 'plank', view: '0 60 320 150', name: 'بلانك', kind: 'h',
+      muscles: { p: ['abs', 'obl'], s: ['serr', 'delt_f', 'glute', 'erector', 'quad'] },
+      props: [], start: plankPose(sagHip, 19), end: plankPose(pTop.hip, pTop.torso),
+      cap: ['الورك ينخفض (خطأ شائع)', 'خط مستقيم من الكعب إلى الرأس'],
+      why: 'يبني ثبات الجذع: عضلات البطن والأرداف والظهر السفلي تعمل معاً لمنع الجسم من الانحناء.',
+      steps: ['ضع ساعديك على الأرض والمرفقان تحت الكتفين مباشرة وأصابع القدمين على الأرض.', 'ارفع جسمك ليصير خطاً مستقيماً من الكعب إلى الرأس.', 'اشدّ البطن والأرداف وادفع الأرض بساعديك.', 'ثبّت المدة المطلوبة والنظر إلى الأرض.'],
+      mistakes: ['هبوط الورك فيتقوس الظهر السفلي.', 'رفع الورك عالياً.', 'ترك الرأس يسقط أو رفع الذقن للأمام.'],
+      breath: 'تنفس بانتظام وأنت ثابت ولا تحبس النفس.',
+      beginner: 'لا تستطيع 20 ثانية؟ ابدأ بالبلانك من الركبتين. ثبات قصير بشكل صحيح أفضل من وقت طويل بظهر هابط.'
+    },
+    {
+      id: 'abs-knee', family: 'abs', view: '0 120 320 96', name: 'رفع الركبتين مستلقياً', kind: 'r',
+      muscles: { p: ['abs'], s: ['obl', 'quad', 'adductors'] },
+      props: [], start: krPose([LHX - 48, G - 3], 90), end: krPose([LHX - 40, G - 46], 120),
+      cap: ['القدمان على الأرض والركبتان مثنيتان', 'الركبتان فوق الورك والساقان أفقيتان'],
+      why: 'خطوة تمهيدية لرفع الساقين: تعلّمك شدّ أسفل البطن وإبقاء الظهر على الأرض بحمل خفيف.',
+      steps: ['استلقِ على ظهرك وقدماك على الأرض وركبتاك مثنيتان ويداك بجانبك.', 'اضغط ظهرك السفلي على الأرض واشدّ البطن.', 'ارفع قدميك حتى تصير الركبتان فوق الورك والساقان بزاوية قائمة.', 'أنزل القدمين ببطء إلى الأرض دون ارتماء.'],
+      mistakes: ['رفع الظهر السفلي عن الأرض.', 'سحب الرقبة للأمام بالأيدي.', 'الرفع بالزخم بدل عضلات البطن.'],
+      breath: 'زفير مع الرفع، شهيق مع النزول.',
+      beginner: 'ابدأ بـ 8 تكرارات بطيئة. حين تصبح 3 × 15 مريحة جرّب رفع الساقين مستقيمتين.'
+    },
+    {
+      id: 'abs-leg', family: 'abs', view: '0 90 320 124', name: 'رفع الساقين مستلقياً', alias: ['رفع الساقين'], kind: 'r',
+      muscles: { p: ['abs'], s: ['obl', 'quad', 'adductors'] },
+      props: [], start: lrPose(172), end: lrPose(90),
+      cap: ['الساقان قرب الأرض', 'الساقان عموديتان'],
+      why: 'يقوّي أسفل البطن والعضلات التي ترفع الفخذ. الصعوبة في إبقاء الظهر ملتصقاً بالأرض أثناء النزول.',
+      steps: ['استلقِ على ظهرك ويداك بجانبك أو تحت الورك.', 'ثبّت ظهرك السفلي على الأرض واشدّ البطن.', 'ارفع الساقين مستقيمتين حتى تصيرا عموديتين على الأرض.', 'انزل ببطء ثلاث ثوانٍ دون أن تلمس الأرض أو يرتفع ظهرك.'],
+      mistakes: ['تقوّس الظهر السفلي وانفصاله عن الأرض.', 'استخدام الزخم لرفع الساقين.', 'ثني الركبتين كثيراً.'],
+      breath: 'زفير مع الرفع، شهيق مع النزول.',
+      beginner: 'إن ارتفع ظهرك عن الأرض فاثنِ ركبتيك قليلاً أو ارجع إلى رفع الركبتين. قلّل مدى النزول بدل أن تقوّس ظهرك.'
+    },
+    {
+      id: 'abs-hollow', family: 'abs', view: LIE_VIEW, name: 'هولو هولد', kind: 'h',
+      muscles: { p: ['abs'], s: ['obl', 'quad', 'adductors'] },
+      props: [], start: hollowDn, end: hollowUp,
+      cap: ['مستلقٍ والذراعان فوق الرأس', 'الكتفان والساقان مرفوعة والظهر ملتصق'],
+      why: 'وضع على شكل الموز تعتمد عليه الجمباز. يشدّ البطن بالكامل مع ضغط الظهر السفلي على الأرض.',
+      steps: ['استلقِ على ظهرك وذراعاك ممدودتان فوق رأسك بجانب الأذنين.', 'اضغط ظهرك السفلي على الأرض بقوة.', 'ارفع الكتفين والساقين المستقيمتين عن الأرض بضع سنتيمترات.', 'ثبّت المدة المطلوبة وتنفس.'],
+      mistakes: ['انفصال الظهر السفلي عن الأرض.', 'ثني الركبتين أو فتح الساقين.', 'سحب الرقبة بالأيدي أو رفع الذقن.'],
+      breath: 'تنفس بهدوء ولا تحبس النفس.',
+      beginner: 'ارفع الساقين أعلى قليلاً أو اثنِ ركبتيك لتسهل الحركة. المهم أن يبقى ظهرك ملتصقاً بالأرض.'
+    }
+  ]);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Iron Wall: prone (superman, Y raise) and hang families. Loaded after moves.js. */
+(function (root) {
+  'use strict';
+  const F = root.IWFig, M = root.IWM;
+  const G = F.G, L = F.L;
+  const FLAT = G - 4;
+  const LIE_VIEW = '0 110 320 108';
+
+  /* ---------- prone: face down, head to the right, arms ahead, legs behind ---------- */
+  const PH = [130, FLAT];
+  // t = torso angle, ar = arm angle, a = leg angle (180 = along the floor)
+  function prone(t, ar, a) {
+    const S = F.add(PH, F.dir(t), L.torso);
+    return { hip: PH, torso: t, hand: F.add(S, F.dir(ar), 61.8), foot: F.add(PH, F.dir(a), 82), fa: a, arm: -1, leg: 1, hd: 0 };
+  }
+
+  /* ---------- hang: bar above reach. start = standing, hands on the bar; end = feet off the floor ---------- */
+  const BX = 170, BY = -8;
+  const HANG_VIEW = '0 -24 320 232';
+  const stand = (() => {
+    const hip = [BX - 2, G - 88];
+    return { hip, torso: 90, hand: [BX, BY], foot: [BX - 2, G - 4], fa: 0, arm: -1, leg: -1, hd: 0 };
+  })();
+  function hang(sy, lag, dx) {
+    const S = [BX - 3, sy], hip = [S[0], sy + L.torso];
+    return { hip, torso: 90, hand: [BX, BY], foot: [hip[0] + dx, hip[1] + lag], fa: -78, arm: -1, leg: -1, hd: 0 };
+  }
+  const dead = hang(BY + 62, 62, -26);
+  const active = hang(BY + 55, 64, -10);
+  const bar = [{ t: 'rod', x: BX, y: BY }];
+
+  M.add([
+    {
+      id: 'pr-super', family: 'prone', view: LIE_VIEW, name: 'سوبرمان', kind: 'r',
+      muscles: { p: ['erector', 'glute'], s: ['ham', 'delt_r', 'rhomb', 'trap'] },
+      props: [], start: prone(0, 0, 180), end: prone(10, 16, 166),
+      cap: ['مستلقٍ على بطنك', 'الذراعان والصدر والساقان مرفوعة'],
+      why: 'يقوّي أسفل الظهر والأرداف وخلف الكتف معاً، وهي السلسلة التي تبقيك منتصب القامة.',
+      steps: ['استلقِ على بطنك وذراعاك ممدودتان أمامك وساقاك مستقيمتان.', 'انظر إلى الأرض وأبقِ رقبتك في وضع محايد.', 'ارفع ذراعيك وصدرك وساقيك معاً قليلاً واشدّ الأرداف.', 'ثبّت ثانيتين ثم انزل ببطء.'],
+      mistakes: ['رفع الرأس وثني الرقبة للخلف.', 'الرفع العالي مع تقوّس شديد في أسفل الظهر.', 'الحركة السريعة بالزخم.'],
+      breath: 'زفير مع الرفع، شهيق مع النزول.',
+      beginner: 'إن شعرت بشدّ في أسفل الظهر فارفع بمدى أقل، أو ارفع الذراعين فقط ثم الساقين فقط بالتناوب.'
+    },
+    {
+      id: 'pr-y', family: 'prone', view: LIE_VIEW, name: 'رفع الذراعين على شكل Y', kind: 'r',
+      muscles: { p: ['trap', 'delt_r', 'rhomb'], s: ['erector', 'lat'] },
+      props: [], start: prone(0, 0, 180), end: prone(3, 38, 180),
+      cap: ['الذراعان ممدودتان على الأرض', 'الذراعان مرفوعتان على شكل Y'],
+      why: 'يقوّي أسفل الترابيس والكتف الخلفي ولوحي الكتف. عضلات تحسّن وقفة الكتفين وتحميهما أثناء الضغط والعقلة.',
+      steps: ['استلقِ على بطنك وذراعاك فوق رأسك على شكل Y وإبهاماك للأعلى.', 'ثبّت جبهتك قرب الأرض والرقبة محايدة.', 'ارفع الذراعين ببطء بسحب لوحي الكتف للأسفل وللخلف.', 'ثبّت ثانية ثم أنزلهما بتحكم.'],
+      mistakes: ['رفع الذراعين بالزخم.', 'رفع الرأس أو الظهر السفلي بدل الذراعين.', 'رفع الكتفين نحو الأذنين.'],
+      breath: 'زفير مع الرفع، شهيق مع النزول.',
+      beginner: 'ابدأ بمدى صغير وبلا أي وزن. أهم ما في الحركة أن تشعر بالعمل بين لوحي الكتف لا في الرقبة.'
+    },
+    {
+      id: 'hg-dead', family: 'hang', view: HANG_VIEW, name: 'تعليق على العقلة', kind: 'h',
+      muscles: { p: ['forearm', 'lat'], s: ['trap', 'delt_r', 'abs'] },
+      props: bar, start: stand, end: dead,
+      cap: ['قدماك على الأرض ويداك على العقلة', 'قدماك مرفوعتان وذراعاك ممدودتان'],
+      why: 'أبسط تمرين لقوة القبضة ولتعويد الكتفين على حمل جسمك. هو الخطوة الأولى نحو العقلة.',
+      steps: ['اصعد على كرسي أو قف أسفل العقلة وامسكها بعرض الكتفين.', 'ارفع قدميك عن الأرض وعلّق بذراعين مفرودتين.', 'ابعد كتفيك عن أذنيك قليلاً ولا تتأرجح.', 'ثبّت المدة المطلوبة ثم انزل إلى الكرسي بدل القفز.'],
+      mistakes: ['القفز من العقلة إلى الأرض.', 'إرخاء الكتفين حتى تلامس الأذنين.', 'التأرجح بالجسم.'],
+      breath: 'تنفس بهدوء ولا تحبس النفس.',
+      beginner: 'لا تستطيع 15 ثانية؟ اترك قدميك على الكرسي وخفف الوزن عن يديك تدريجياً. أوقف التمرين إن شعرت بألم في الكتف.'
+    },
+    {
+      id: 'hg-active', family: 'hang', view: HANG_VIEW, name: 'تعليق نشط', kind: 'h',
+      muscles: { p: ['lat', 'trap', 'forearm'], s: ['rhomb', 'abs', 'bic'] },
+      props: bar, start: dead, end: active,
+      cap: ['تعليق بكتفين مرتخيتين', 'الكتفان مسحوبتان للأسفل والصدر مرفوع'],
+      why: 'تعليق مع سحب لوحي الكتف للأسفل. يقوّي الظهر العريض وعضلات الكتف التي تحمي المفصل أثناء العقلة.',
+      steps: ['علّق على العقلة بذراعين مفرودتين وقبضة بعرض الكتفين.', 'اسحب كتفيك للأسفل بعيداً عن أذنيك دون أن تثني المرفقين.', 'ارفع صدرك قليلاً واشدّ البطن.', 'ثبّت المدة المطلوبة ثم أرخِ الكتفين ببطء.'],
+      mistakes: ['ثني المرفقين وتحويل الحركة إلى عقلة.', 'ترك الكتفين مرتفعتين عند الأذنين.', 'التأرجح بالجسم.'],
+      breath: 'تنفس بهدوء ولا تحبس النفس.',
+      beginner: 'جرّبها أولاً وقدماك على الكرسي. المطلوب حركة صغيرة جداً في الكتفين لا شدّ بالذراعين.'
+    }
+  ]);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Iron Wall: glute bridge, calf raise and full-body families. Loaded after moves.js. */
+(function (root) {
+  'use strict';
+  const F = root.IWFig, M = root.IWM;
+  const G = F.G, L = F.L;
+  const FLAT = G - 4;
+  const LIE_VIEW = '0 110 320 108';
+
+  /* ---------- glute bridge: shoulders stay down, hips lift ---------- */
+  const SH = [240, FLAT];
+  const hipDn = F.add(SH, F.dir(0), -L.torso);
+  const hipUp = F.add(SH, F.dir(-22), -L.torso);
+  const FOOT = [hipUp[0] - 44, G - 4];
+  function bridge(hip, t, extra) {
+    return Object.assign({ hip, torso: t, hand: [SH[0] - 61.8, FLAT], foot: FOOT, fa: 0, arm: 1, leg: 1, hd: -t }, extra || {});
+  }
+  const brDn = bridge(hipDn, 0), brUp = bridge(hipUp, -22);
+  const sgDn = bridge(hipDn, 0, { foot2: F.add(hipDn, F.dir(145), 82), fa2: 100, leg2: 1 });
+  const sgUp = bridge(hipUp, -22, { foot2: F.add(hipUp, F.dir(158), 82), fa2: 100, leg2: 1 });
+
+  /* ---------- calf raise: toes stay put, the heel rises ---------- */
+  const AX = 150, WALL = AX + 56;
+  const CALF_VIEW = '0 0 320 212';
+  function calf(up, one) {
+    const ank = up ? [AX + 6.4, G - 16.3] : [AX, G - 4];
+    const hip = [ank[0], ank[1] - 81.8];
+    const o = { hip, torso: 90, hand: [WALL, G - 86 - L.torso + 10], foot: ank, fa: up ? -55 : 0, arm: 1, leg: -1, hd: 0 };
+    if (one) Object.assign(o, { foot2: [hip[0] - 24, hip[1] + 52], fa2: -60, leg2: -1 });
+    return o;
+  }
+  const wall = [{ t: 'wall', x: WALL }];
+
+  /* ---------- mountain climber: plank with alternating knee drives ---------- */
+  const CA = [104, G - 14];
+  const cl = M.lineY(CA, 82, G - 62);
+  const clPose = (tuckNear) => {
+    const tuck = [cl.hip[0] + 34, G - 14];
+    return { hip: cl.hip, torso: cl.torso, hand: [cl.S[0], G], foot: tuckNear ? tuck : CA, fa: tuckNear ? -20 : -70, foot2: tuckNear ? CA : tuck, fa2: tuckNear ? -70 : -20, arm: 1, leg: -1, leg2: -1, hd: 0 };
+  };
+
+  /* ---------- burpee: stand, hands down, plank, (push-up), back in, (jump) ---------- */
+  const BH = [200, G];
+  const BA = [BH[0] - 133.6, G - 14];
+  const BIG_VIEW = '0 -24 320 232';
+  const bStand = (() => { const hip = [176, G - 88], S = [176, G - 88 - L.torso];
+    return { hip, torso: 90, hand: [S[0] + 10, S[1] + 52], foot: [176, G - 4], fa: 0, arm: 1, leg: -1, hd: 0 }; })();
+  const bDown = (() => { const S = [188, G - 58], hip = F.add(S, F.dir(35), -L.torso);
+    return { hip, torso: 35, hand: BH, foot: [160, G - 4], fa: 0, arm: 1, leg: -1, hd: 0 }; })();
+  // in between: jumping the feet back with the hips high, so the knees clear the floor
+  const bMid = (() => { const S = [190, G - 62], hip = F.add(S, F.dir(-35), -L.torso);
+    return { hip, torso: -35, hand: BH, foot: [100, G - 36], fa: -60, arm: 1, leg: -1, hd: 0 }; })();
+  const plankAt = (sy) => { const b = M.lineY(BA, 82, sy);
+    return { hip: b.hip, torso: b.torso, hand: BH, foot: BA, fa: -70, arm: 1, leg: -1, hd: 0 }; };
+  const bPlank = plankAt(G - 62), bLow = plankAt(G - 16);
+  const bJump = (() => { const hip = [176, G - 88 - 20], S = [176, hip[1] - L.torso];
+    return { hip, torso: 90, hand: [S[0] + 14, S[1] - 38], foot: [176, G - 4 - 20], fa: -40, arm: 1, leg: -1, hd: 0 }; })();
+
+  M.add([
+    {
+      id: 'hp-bridge', family: 'hips', view: LIE_VIEW, name: 'جسر الورك', kind: 'r',
+      muscles: { p: ['glute', 'ham'], s: ['erector', 'abs', 'quad'] },
+      props: [], start: brDn, end: brUp,
+      cap: ['الورك على الأرض', 'خط مستقيم من الكتف إلى الركبة'],
+      why: 'تمرين أساسي للأرداف وخلف الفخذ بدون أي معدات. يعلّمك رفع الورك بعضلات الأرداف لا بالظهر.',
+      steps: ['استلقِ على ظهرك وركبتاك مثنيتان وقدماك على الأرض بعرض الورك.', 'اضغط بكعبيك على الأرض واشدّ الأرداف.', 'ارفع الورك حتى يصير الجسم خطاً مستقيماً من الكتف إلى الركبة.', 'ثبّت ثانية ثم انزل ببطء.'],
+      mistakes: ['رفع الورك أكثر من اللازم وتقوّس الظهر السفلي.', 'الدفع بأصابع القدم بدل الكعبين.', 'انفتاح الركبتين للخارج أو انغلاقهما للداخل.'],
+      breath: 'زفير عند الرفع، شهيق عند النزول.',
+      beginner: 'إن شعرت بالشدّ في خلف الفخذ فقط فقرّب قدميك من الورك قليلاً. ركّز على عصر الأرداف في الأعلى.'
+    },
+    {
+      id: 'hp-bridge1', family: 'hips', view: LIE_VIEW, name: 'جسر الورك برجل واحدة', per: true, kind: 'r',
+      muscles: { p: ['glute', 'ham'], s: ['erector', 'abs', 'obl', 'quad'] },
+      props: [], start: sgDn, end: sgUp,
+      cap: ['رجل على الأرض والأخرى ممدودة', 'الورك مرفوع في خط مستقيم'],
+      why: 'يضاعف الحمل على رجل واحدة فتعمل الأرداف أكثر ويتدرب توازن الورك.',
+      steps: ['استلقِ على ظهرك وقدم واحدة على الأرض والأخرى ممدودة في الهواء.', 'اضغط بكعب القدم التي على الأرض واشدّ الأرداف.', 'ارفع الورك حتى يصير الجسم خطاً مستقيماً مع الساق الممدودة.', 'انزل ببطء، ثم بدّل الرجل بعد إنهاء العدد.'],
+      mistakes: ['ميل الورك إلى جانب واحد.', 'الدفع بالظهر بدل الأرداف.', 'الحركة السريعة بالزخم.'],
+      breath: 'زفير عند الرفع، شهيق عند النزول.',
+      beginner: 'ابدأ بجسر الورك بالرجلين. وإن كان صعباً فاثنِ الرجل الأخرى بدل مدّها.'
+    },
+    {
+      id: 'cf-up', family: 'calf', view: CALF_VIEW, name: 'رفع السمانة', kind: 'r',
+      muscles: { p: ['calf'], s: [] },
+      props: wall, start: calf(false, false), end: calf(true, false),
+      cap: ['القدمان على الأرض', 'الكعبان مرفوعان على أطراف الأصابع'],
+      why: 'يقوّي عضلة ربلة الساق التي تدفع جسمك عند المشي والجري والقفز.',
+      steps: ['قف وقدماك بعرض الورك وأمسك حائطاً أو كرسياً للتوازن.', 'ارتفع على أطراف أصابعك قدر ما تستطيع.', 'ثبّت ثانية في الأعلى.', 'انزل ببطء في ثلاث ثوانٍ حتى يلمس الكعبان الأرض.'],
+      mistakes: ['الارتداد بدل التحكم.', 'ميل الكاحلين للخارج.', 'نصف مدى فقط دون الصعود الكامل.'],
+      breath: 'زفير عند الصعود، شهيق عند النزول.',
+      beginner: 'اترك يديك على حائط أو كرسي. إن صارت سهلة جداً فجرّب رجلاً واحدة.'
+    },
+    {
+      id: 'cf-one', family: 'calf', view: CALF_VIEW, name: 'رفع السمانة برجل واحدة', per: true, kind: 'r',
+      muscles: { p: ['calf'], s: [] },
+      props: wall, start: calf(false, true), end: calf(true, true),
+      cap: ['الوقوف على رجل واحدة', 'الكعب مرفوع على أطراف الأصابع'],
+      why: 'يضاعف الحمل على السمانة ويدرّب توازن الكاحل.',
+      steps: ['قف على رجل واحدة وارفع الأخرى خلفك واسند يدك على حائط.', 'ارتفع على أطراف أصابع الرجل الأرضية.', 'ثبّت ثانية في الأعلى.', 'انزل ببطء ثلاث ثوانٍ ثم أكمل العدد وبدّل الرجل.'],
+      mistakes: ['الارتداد بدل التحكم.', 'الاتكاء على الحائط بكل الوزن.', 'ميل الكاحل للخارج.'],
+      breath: 'زفير عند الصعود، شهيق عند النزول.',
+      beginner: 'ابدأ برفع السمانة بالرجلين. حين تصل إلى 3 × 20 بسهولة جرّب رجلاً واحدة.'
+    },
+    {
+      id: 'fb-climb', family: 'full', view: '0 60 320 150', name: 'تسلق الجبل', kind: 'r',
+      muscles: { p: ['abs', 'quad'], s: ['delt_f', 'pec', 'tric', 'obl', 'serr'] },
+      props: [], start: clPose(true), end: clPose(false),
+      cap: ['ركبة واحدة نحو الصدر', 'بدّل الرجلين'],
+      why: 'كارديو وبطن معاً: تحمل وزنك على يديك وتبدّل الركبتين نحو الصدر، فيعمل البطن وأمام الفخذ والكتفان.',
+      steps: ['ابدأ من وضع الضغط واليدان تحت الكتفين والجسم خط مستقيم.', 'اسحب ركبة نحو صدرك بسرعة مع إبقاء الورك منخفضاً.', 'بدّل الرجلين بإيقاع ثابت: كل خطوة تُحسب تكراراً.', 'أبقِ الكتفين فوق اليدين والبطن مشدوداً.'],
+      mistakes: ['رفع الورك عالياً.', 'القفز بالجسم كله بدل شدّ البطن.', 'ترك الكتفين تتراجعان خلف اليدين.'],
+      breath: 'تنفس بإيقاع منتظم مع الحركة ولا تحبس النفس.',
+      beginner: 'ابدأ ببطء وبخطوات صغيرة، أو ضع يديك على حافة مرتفعة (كرسي ثابت) لتخفيف الحمل.'
+    },
+    {
+      id: 'fb-burpee-nj', family: 'full', view: BIG_VIEW, name: 'بيربي بدون قفز', kind: 'r',
+      muscles: { p: ['quad', 'glute', 'pec'], s: ['delt_f', 'tric', 'abs', 'ham'] },
+      props: [], start: bStand, end: bPlank, keys: [bStand, bDown, bMid, bPlank, bMid, bDown],
+      cap: ['وقوف', 'وضع الضغط'],
+      why: 'تمرين شامل: ينتقل جسمك بين الوقوف والأرض فيعمل الأرجل والصدر والكتف والبطن ويرفع نبض القلب.',
+      steps: ['قف وقدماك بعرض الكتفين.', 'اثنِ ركبتيك وضع يديك على الأرض أمامك.', 'ارجع بقدميك خطوة للخلف إلى وضع الضغط، قدماً ثم الأخرى.', 'عُد بقدميك للأمام ثم قف مع شدّ الأرداف.'],
+      mistakes: ['هبوط الورك في وضع الضغط.', 'استدارة الظهر عند الوقوف.', 'السرعة الزائدة على حساب الشكل.'],
+      breath: 'زفير عند الوقوف، شهيق عند النزول.',
+      beginner: 'اذهب ببطء وبدّل القدمين خطوة خطوة. انتقل إلى البيربي الكامل حين تنهي 3 × 10 بسهولة.'
+    },
+    {
+      id: 'fb-burpee', family: 'full', view: BIG_VIEW, name: 'بيربي', kind: 'r',
+      muscles: { p: ['quad', 'glute', 'pec'], s: ['delt_f', 'tric', 'abs', 'ham', 'calf'] },
+      props: [], start: bLow, end: bJump, keys: [bStand, bDown, bMid, bPlank, bLow, bPlank, bMid, bDown, bJump],
+      cap: ['وضع الضغط والصدر قرب الأرض', 'قفزة للأعلى'],
+      why: 'النسخة الكاملة: نزول ثم ضغط ثم قفزة. تدمج القوة والكارديو في حركة واحدة.',
+      steps: ['قف ثم انزل حتى تلمس يداك الأرض.', 'ارمِ قدميك للخلف إلى وضع الضغط وانزل بصدرك قرب الأرض.', 'ادفع الأرض وارجع بقدميك نحو يديك.', 'اقفز للأعلى بخفة مع رفع الذراعين واهبط بركبتين مثنيتين.'],
+      mistakes: ['الهبوط بساقين مستقيمتين وصلبتين.', 'ترك الورك يهبط أثناء الضغط.', 'القفز دون شدّ الجذع فيتقوس الظهر.'],
+      breath: 'زفير عند القفز، شهيق عند النزول.',
+      beginner: 'إن لم تنهِ 8 تكرارات نظيفة فاستخدم البيربي بدون قفز. اجعل الهبوط ناعماً دائماً.'
     }
   ]);
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1458,7 +1896,7 @@ const wallHandY = wTop.S[1];
       '<div class="tipbox"><b>للمبتدئين</b>' + esc(m.beginner) + '</div>' +
       '<section class="gsec"><h4>مستويات هذه الحركة</h4><div class="ladder">' + ladder + '</div>' + nav + '</section>';
     openSheet(html, true);
-    fig = IWFig.play($('#fig'), m.props, m.start, m.end);
+    fig = IWFig.play($('#fig'), m.props, m.start, m.end, m.keys ? { keys: m.keys } : undefined);
   }
 
   function muscleCard(id) {
@@ -1740,7 +2178,7 @@ const wallHandY = wTop.S[1];
       if (!curMove || !$('#fig')) return;
       const v = b.dataset.v;
       stopFig();
-      fig = v === 'play' ? IWFig.play($('#fig'), curMove.props, curMove.start, curMove.end) : IWFig.play($('#fig'), curMove.props, curMove.start, curMove.end, { hold: +v });
+      fig = v === 'play' ? IWFig.play($('#fig'), curMove.props, curMove.start, curMove.end, curMove.keys ? { keys: curMove.keys } : undefined) : IWFig.play($('#fig'), curMove.props, curMove.start, curMove.end, { hold: +v });
       document.querySelectorAll('#figseg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     }
   };
