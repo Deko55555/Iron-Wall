@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-7BJr/x0C4zYL8U7ixG2z5Hd3/HF/UoCH8lq/vgONcTg=' 'sha256-0JUo7mzK/j614yl1+bWFMFQvXanXKuTB23eG37wUeXw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-tQNz/jdwHYfe9u9QzJlsye6tiPPskOLUQ4tDgOAzzBw=' 'sha256-KO48sxXkmD8U13EAS2No3KCAVWZAtLA3sBlNRhKJ9rI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Iron Wall</title>
 <meta name="theme-color" content="#141211">
@@ -1175,7 +1175,12 @@ window.IWL=window.IWL||{};window.IWL.en={
 "التنقل": "Navigation",
 "الجسم من الأمام": "Body, front view",
 "الجسم من الخلف": "Body, back view",
-"الخطة تبدأ من أول يوم تمرين لك، وأيام الراحة تُحسب بعده. ولو فاتك تمرين ينتظرك.": "Your plan starts on your first workout day, and rest days are counted from there. A missed workout waits for you."
+"الخطة تبدأ من أول يوم تمرين لك، وأيام الراحة تُحسب بعده. ولو فاتك تمرين ينتظرك.": "Your plan starts on your first workout day, and rest days are counted from there. A missed workout waits for you.",
+"سياسة الخصوصية": "Privacy policy",
+"التطبيق لا يجمع أي بيانات شخصية ولا يرسلها لأي جهة.": "The app does not collect any personal data or send it anywhere.",
+"سجل تمارينك وإعداداتك محفوظة على جهازك فقط، وقد ينسخها أندرويد احتياطياً في حسابك حسب إعدادات هاتفك.": "Your workout log and settings are stored only on your device. Android may include them in your account backup, depending on your phone settings.",
+"لا توجد حسابات ولا إعلانات ولا أدوات تتبع. تقدر تمسح بياناتك من «مسح كل البيانات» أو بحذف التطبيق.": "There are no accounts, ads or trackers. You can erase your data with “Clear all data” or by uninstalling the app.",
+"للأسئلة:": "Questions:"
 };
 
 /* Iron Wall: plan data and pure logic. No DOM access in this file. */
@@ -2980,7 +2985,14 @@ const wallHandY = wTop.S[1];
     const lv = Object.keys(LEVELS).map((k) => '<button data-act="level" data-level="' + k + '" aria-pressed="' + (state.settings.level === k) + '">' + T(LEVELS[k].name) + '</button>').join('');
     openSheet('<h3>' + T('الإعدادات') + '</h3><div><p class="eyebrow" style="margin-bottom:6px">' + T('اللغة') + '</p>' + langPicker() + '</div>' + soundHTML() + '<div><p class="eyebrow" style="margin-bottom:6px">' + T('المستوى') + '</p><div class="seg">' + lv + '</div><p class="note" style="margin-top:6px">' + T('يتغير مستوى التمارين القادمة فقط.') + '</p></div>' +
       '<p class="note">' + cloudNote() + '</p><p class="note">' + T('لا توجد تنبيهات تذكير في هذه النسخة.') + '</p>' +
-      '<button class="btn danger" data-act="reset-ask">' + T('مسح كل البيانات') + '</button><button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>');
+      '<button class="btn ghost" data-act="privacy">' + T('سياسة الخصوصية') + '</button><button class="btn danger" data-act="reset-ask">' + T('مسح كل البيانات') + '</button><button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>');
+  }
+
+  function openPrivacy() {
+    openSheet('<h3>' + T('سياسة الخصوصية') + '</h3><p>' + T('التطبيق لا يجمع أي بيانات شخصية ولا يرسلها لأي جهة.') + '</p><p>' +
+      T('سجل تمارينك وإعداداتك محفوظة على جهازك فقط، وقد ينسخها أندرويد احتياطياً في حسابك حسب إعدادات هاتفك.') + '</p><p>' +
+      T('لا توجد حسابات ولا إعلانات ولا أدوات تتبع. تقدر تمسح بياناتك من «مسح كل البيانات» أو بحذف التطبيق.') + '</p><p class="note">' +
+      T('للأسئلة:') + ' <bdi dir="ltr">github.com/Deko55555/Iron-Wall/issues</bdi></p><button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>');
   }
 
   function resetAll() {
@@ -3275,6 +3287,7 @@ const wallHandY = wTop.S[1];
     'discard-ask': () => openSheet('<h3>' + T('إلغاء التمرين الجاري؟') + '</h3><p class="note">' + T('ما أنجزته في هذا التمرين لن يُحفظ.') + '</p><button class="btn ghost" data-act="sheet-close">' + T('رجوع') + '</button><button class="btn danger" data-act="discard-yes">' + T('إلغاء التمرين') + '</button>'),
     'discard-yes': () => { clearSession(); closeSheet(); render(); },
     'sheet-close': closeSheet,
+    privacy: openPrivacy,
     'reset-ask': () => openSheet('<h3>' + T('مسح كل البيانات؟') + '</h3><p class="note">' + T('سيُحذف جدارك وكل تمارينك المسجلة ولا يمكن التراجع.') + '</p><button class="btn ghost" data-act="sheet-close">' + T('تراجع') + '</button><button class="btn danger" data-act="reset-yes">' + T('نعم، امسح كل شيء') + '</button>'),
     'reset-yes': resetAll,
     exit: askExit,
@@ -3325,7 +3338,16 @@ const wallHandY = wTop.S[1];
   });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'vol') setVol(+e.target.value); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+  // The Android back button calls this: close what is open, and answer false only when there is nothing left.
+  window.IWBack = () => {
+    if (!$('#sheet').hidden) { closeSheet(); return true; }
+    if (S) { const b = $('#session [data-act="' + (S.mode === 'done' ? 'sum-close' : 'exit') + '"]'); if (b) b.click(); return true; }
+    if (state.settings && tab !== 'home') { tab = 'home'; render(); window.scrollTo(0, 0); return true; }
+    return false;
+  };
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { stopPreview(); if (window.IWMusic) IWMusic.stop(); return; }
+    if (S && S.mode !== 'done') musicSync();
     if (document.visibilityState === 'visible' && S && S.mode !== 'done') { requestWake(); primeAudio(); onTick(); }
     else if (document.visibilityState === 'visible' && state.settings) render();
   });

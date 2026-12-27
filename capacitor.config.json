@@ -1,11 +1,13 @@
 {
-  "appId": "com.ironwall.app",
+  "appId": "io.github.deko55555.ironwall",
   "appName": "Iron Wall",
   "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  },
   "android": {
-    "backgroundColor": "#111111"
+    "backgroundColor": "#141211"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
   }
 }

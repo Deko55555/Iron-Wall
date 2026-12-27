@@ -12,66 +12,60 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      HAS_UPLOAD_KEY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: android-actions/setup-android@v3
         with:
-          # the default list includes the retired 'tools' package, which fails the build
           packages: 'platform-tools'
 
-      - name: Copy the app into the web folder
-        run: |
-          mkdir -p www
-          cp "Iron Wall1.html" www/index.html
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Install Capacitor
-        run: npm install
+      - name: Put the app into the Android project
+        run: npm run sync
 
-      - name: Create the Android project if missing
-        run: |
-          if [ ! -d android ]; then npx cap add android; fi
-
-      - name: Sync web files into Android
-        run: npx cap sync android
-
-      # The web wake lock is not reliable inside Android WebView, so keep the screen on natively.
-      - name: Keep the screen on while the app is open
-        run: |
-          cat > android/app/src/main/java/com/ironwall/app/MainActivity.java <<'EOF'
-          package com.ironwall.app;
-
-          import android.os.Bundle;
-          import android.view.WindowManager;
-          import com.getcapacitor.BridgeActivity;
-
-          public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-              }
-          }
-          EOF
-
-      - name: Build debug APK
+      - name: Build test APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: IronWall-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Build the signed Google Play bundle
+        if: env.HAS_UPLOAD_KEY == 'true'
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload.p12"
+          KEYSTORE_PATH="$RUNNER_TEMP/upload.p12" ./gradlew bundleRelease --no-daemon
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab > /dev/null
+
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_UPLOAD_KEY == 'true'
+        with:
+          name: IronWall-PlayStore-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Note about the Google Play bundle
+        if: env.HAS_UPLOAD_KEY != 'true'
+        run: echo "::notice::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets to also build the Google Play bundle."

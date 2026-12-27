@@ -1,2 +1,5 @@
 node_modules/
-android/
+www/
+*.p12
+*.jks
+*.keystore

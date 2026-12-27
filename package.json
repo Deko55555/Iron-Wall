@@ -4,13 +4,15 @@
   "private": true,
   "description": "Iron Wall: bodyweight training app (web build wrapped with Capacitor for Android)",
   "scripts": {
-    "cap:sync": "cap sync android"
+    "sync": "node scripts/prepare-www.js && cap sync android"
   },
   "dependencies": {
-    "@capacitor/android": "^6.2.0",
-    "@capacitor/core": "^6.2.0"
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.0"
+    "@capacitor/cli": "^8.7.2",
+    "@fontsource/ibm-plex-sans-arabic": "^6.0.0",
+    "@fontsource/reem-kufi": "^6.0.1"
   }
 }
