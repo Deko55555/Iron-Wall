@@ -66,13 +66,46 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
-      # Without the secrets, build the bundle with a throwaway key: it proves the release build works, and is not uploaded.
-      - name: Check the release build
+      # Without the upload secrets the bundle is built unsigned; the next job puts it on the aab-out branch to be signed off CI.
+      - name: Build the unsigned bundle
         if: env.HAS_UPLOAD_KEY != 'true'
         working-directory: android
+        run: ./gradlew bundleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_UPLOAD_KEY != 'true'
+        with:
+          name: unsigned-bundle
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  # A separate job, so that only these few commands can write to the repository.
+  publish-unsigned:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Look for the unsigned bundle
+        id: get
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: unsigned-bundle
+          path: out
+
+      - name: Put it on the aab-out branch
+        if: steps.get.outcome == 'success'
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          keytool -genkeypair -alias upload -keyalg RSA -keysize 2048 -validity 2 -storetype PKCS12 \
-            -keystore "$RUNNER_TEMP/test.p12" -storepass throwaway123 -keypass throwaway123 -dname "CN=test"
-          KEYSTORE_PATH="$RUNNER_TEMP/test.p12" KEYSTORE_PASSWORD=throwaway123 ./gradlew bundleRelease --no-daemon
-          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
-          echo "::notice::Release build OK. Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets to get the Google Play bundle."
+          find . -name '*.aab' -o -name '*.apk' | xargs -I{} mv {} .
+          git init -q -b aab-out
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app-release.aab app-debug.apk
+          git commit -qm "Unsigned bundle and test APK from run $GITHUB_RUN_NUMBER"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" aab-out
