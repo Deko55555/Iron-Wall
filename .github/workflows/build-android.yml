@@ -25,6 +25,9 @@ jobs:
           java-version: '17'
 
       - uses: android-actions/setup-android@v3
+        with:
+          # the default list includes the retired 'tools' package, which fails the build
+          packages: 'platform-tools'
 
       - name: Copy the app into the web folder
         run: |
