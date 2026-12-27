@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-OdTjjsHBN7KWgfB+O3hmB+blgv4VzR5rp5zA6VM3SZM=' 'sha256-INlN+33hSR2zgevQ8bZ/H2Nwov09aryUqecJKOv7Bq8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-7BJr/x0C4zYL8U7ixG2z5Hd3/HF/UoCH8lq/vgONcTg=' 'sha256-0JUo7mzK/j614yl1+bWFMFQvXanXKuTB23eG37wUeXw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Iron Wall</title>
 <meta name="theme-color" content="#141211">
@@ -1174,7 +1174,8 @@ window.IWL=window.IWL||{};window.IWL.en={
 "التقدم": "Progress",
 "التنقل": "Navigation",
 "الجسم من الأمام": "Body, front view",
-"الجسم من الخلف": "Body, back view"
+"الجسم من الخلف": "Body, back view",
+"الخطة تبدأ من أول يوم تمرين لك، وأيام الراحة تُحسب بعده. ولو فاتك تمرين ينتظرك.": "Your plan starts on your first workout day, and rest days are counted from there. A missed workout waits for you."
 };
 
 /* Iron Wall: plan data and pure logic. No DOM access in this file. */
@@ -1185,7 +1186,6 @@ window.IWL=window.IWL||{};window.IWL.en={
   const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const DAY_LETTERS = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
   const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5];
-  const SCHEDULE = { 6: 'push', 1: 'pull', 3: 'legs', 5: 'full' };
 
   const KINDS = {
     push: { name: 'دفع', short: 'دفع', sub: 'صدر · كتف · ترايسبس' },
@@ -1279,7 +1279,6 @@ window.IWL=window.IWL||{};window.IWL.en={
   const parseKey = (k) => { const p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
   const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dateKey(d); };
   const weekday = (k) => parseKey(k).getDay();
-  const kindFor = (k) => SCHEDULE[weekday(k)] || null;
   const weekStart = (k) => addDays(k, -((weekday(k) + 1) % 7)); // most recent Saturday
 
   /* ---------- plan engine ---------- */
@@ -1309,20 +1308,51 @@ window.IWL=window.IWL||{};window.IWL.en={
     return Math.max(10, Math.round(sec / 60 / 5) * 5);
   }
 
+  /* ---------- personal schedule ---------- */
+  // The plan follows the person, not the calendar: it starts on their first workout day, rest is counted from
+  // the days they really trained, and a skipped workout waits for them. No rest is needed after full body.
+  const ORDER = ['push', 'pull', 'legs', 'full'];
+  const nextKind = (kind) => ORDER[(ORDER.indexOf(kind) + 1) % ORDER.length];
+  const restGap = (kind) => (kind === 'full' ? 1 : 2); // days from a workout until the next one is due
+  const dayDiff = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 864e5);
+
+  // Workout kind planned or done on day k; null for a rest day and for days before the first workout.
+  function kindOn(logs, today, k) {
+    if (logs[k]) return logs[k].kind;
+    let last = null;
+    Object.keys(logs).forEach((d) => { if (d < k && d <= today && (!last || d > last)) last = d; });
+    const kind = last ? logs[last].kind : null;
+    if (k <= today) {
+      if (!last) return k === today ? ORDER[0] : null;
+      return dayDiff(last, k) >= restGap(kind) ? nextKind(kind) : null;
+    }
+    // Future days: assume every due workout is done on time, starting today.
+    let at = last, kn = kind;
+    if (logs[today]) { at = today; kn = logs[today].kind; }
+    else if (!last) { at = today; kn = ORDER[0]; }
+    else if (dayDiff(last, today) >= restGap(kind)) { at = today; kn = nextKind(kind); }
+    while (dayDiff(at, k) > restGap(kn)) { at = addDays(at, restGap(kn)); kn = nextKind(kn); }
+    return dayDiff(at, k) === restGap(kn) ? nextKind(kn) : null;
+  }
+
+  // First day of the person's current plan week (week 1 starts with their first workout).
+  function planWeekStart(logs, today) {
+    const first = Object.keys(logs).sort()[0];
+    if (!first || first > today) return today;
+    return addDays(first, 7 * Math.floor(dayDiff(first, today) / 7));
+  }
+
   /* ---------- streaks ---------- */
-  // Rest days never break a streak. A missed scheduled day does, unless it is today.
-  function streaks(doneSet, startKey, todayKey) {
-    let cur = 0;
-    for (let k = todayKey; k >= startKey; k = addDays(k, -1)) {
-      if (doneSet.has(k)) cur++;
-      else if (kindFor(k) && k !== todayKey) break;
-    }
-    let run = 0, best = 0;
-    for (let k = startKey; k <= todayKey; k = addDays(k, 1)) {
-      if (doneSet.has(k)) { run++; if (run > best) best = run; }
-      else if (kindFor(k) && k !== todayKey) run = 0;
-    }
-    return { cur, best };
+  // Counts workouts done on time. Rest days never break the streak.
+  function streaks(logs, today) {
+    let run = 0, best = 0, prev = null;
+    Object.keys(logs).sort().forEach((d) => {
+      run = prev && dayDiff(prev, d) <= restGap(logs[prev].kind) ? run + 1 : 1;
+      if (run > best) best = run;
+      prev = d;
+    });
+    if (prev && dayDiff(prev, today) > restGap(logs[prev].kind)) run = 0;
+    return { cur: run, best };
   }
 
   function weeklyCounts(doneSet, todayKey, weeks) {
@@ -1363,8 +1393,8 @@ window.IWL=window.IWL||{};window.IWL.en={
   }
 
   const API = {
-    DAY_NAMES, DAY_LETTERS, WEEK_ORDER, SCHEDULE, KINDS, PHASES, LEVELS, PLAN, BRICKS_PER_PHASE, MAX_PHASE,
-    pad, dateKey, parseKey, addDays, weekday, kindFor, weekStart,
+    DAY_NAMES, DAY_LETTERS, WEEK_ORDER, KINDS, PHASES, LEVELS, PLAN, BRICKS_PER_PHASE, MAX_PHASE,
+    pad, dateKey, parseKey, addDays, weekday, weekStart, kindOn, planWeekStart,
     phaseFor, buildSession, estimateMinutes, streaks, weeklyCounts, totals, personalBests
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.IW = API;
@@ -2579,7 +2609,7 @@ const wallHandY = wTop.S[1];
   const IW = window.IW;
   const T = window.I18N.T;
   const dayN = (wd) => window.I18N.day(wd, false), dayL = (wd) => window.I18N.day(wd, true);
-  const { DAY_NAMES, DAY_LETTERS, WEEK_ORDER, SCHEDULE, KINDS, PHASES, LEVELS, BRICKS_PER_PHASE } = IW;
+  const { DAY_NAMES, DAY_LETTERS, KINDS, PHASES, LEVELS, BRICKS_PER_PHASE } = IW;
 
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2662,13 +2692,13 @@ const wallHandY = wTop.S[1];
     const doneSet = new Set(dates);
     const done = dates.length;
     const rel = Math.max(0, done - ((state.settings && state.settings.base) || 0));
-    return { t, dates, doneSet, done, rel, phase: IW.phaseFor(rel), st: IW.streaks(doneSet, state.settings.start, t) };
+    return { t, dates, doneSet, done, rel, phase: IW.phaseFor(rel), st: IW.streaks(state.logs, t) };
   }
 
   function nextTraining(t) {
     for (let i = 1; i <= 7; i++) {
       const k = IW.addDays(t, i);
-      const kind = IW.kindFor(k);
+      const kind = IW.kindOn(state.logs, t, k);
       if (kind) return { k, kind, label: i === 1 ? T('غداً') : dayN(IW.weekday(k)) };
     }
     return null;
@@ -2702,16 +2732,15 @@ const wallHandY = wTop.S[1];
   const infoBtn = (name) => (moveOf(name) ? '<button class="ex-info" data-act="move" data-id="' + moveOf(name).id + '" aria-label="' + esc(T('شرح حركة {0}', T(name))) + '">' + SVG_PLAY + '</button>' : '');
 
   function weekHTML(d) {
-    const ws = IW.weekStart(d.t);
+    const ws = IW.planWeekStart(state.logs, d.t);
     let h = '';
     for (let i = 0; i < 7; i++) {
       const k = IW.addDays(ws, i);
-      const kind = IW.kindFor(k);
+      const kind = IW.kindOn(state.logs, d.t, k);
       let cls = 'wk';
-      if (k < state.settings.start) cls += ' is-pre';
       if (d.doneSet.has(k)) cls += ' is-done';
       else if (!kind) cls += ' is-rest';
-      else if (k < d.t && k >= state.settings.start) cls += ' is-missed';
+      else if (k < d.t) cls += ' is-missed';
       if (k === d.t) cls += ' is-today';
       h += '<div class="' + cls + '"><span class="wk-d">' + dayL(IW.weekday(k)) + '</span><i class="wk-b"></i><span class="wk-k">' + (kind ? T(KINDS[kind].short) : T('راحة')) + '</span></div>';
     }
@@ -2721,7 +2750,7 @@ const wallHandY = wTop.S[1];
   function totalsOfLog(lg) { return IW.totals({ x: lg }); }
 
   function todayHTML(d) {
-    const kind = IW.kindFor(d.t);
+    const kind = IW.kindOn(state.logs, d.t, d.t);
     const dn = dayN(IW.weekday(d.t));
     const log = state.logs[d.t];
     const nx = nextTraining(d.t);
@@ -2782,15 +2811,15 @@ const wallHandY = wTop.S[1];
       const range = p.mastery ? T('الطوب {0} فما فوق · {1} مجموعات · راحة {2} ثانية', from, p.sets, p.rest) : T('الطوب {0}–{1} · {2} مجموعات · راحة {3} ثانية', from, to, p.sets, p.rest);
       return '<div class="card phase ' + cls + '"><h3>' + T(p.name) + '<small>' + T(tag) + '</small></h3><p>' + range + '</p><p>' + T(p.focus) + '</p></div>';
     }).join('');
-    const todayWd = IW.weekday(d.t);
-    const rows = WEEK_ORDER.map((wd) => {
-      const kind = SCHEDULE[wd];
-      const now = wd === todayWd ? '<span class="now">' + T('اليوم') + '</span>' : '';
+    const rows = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const k = IW.addDays(d.t, i), wd = IW.weekday(k);
+      const kind = IW.kindOn(state.logs, d.t, k);
+      const now = i === 0 ? '<span class="now">' + T('اليوم') + '</span>' : '';
       if (!kind) return '<li><button class="rest" disabled><span class="dn">' + dayN(wd) + '</span><span class="kn">' + T('راحة') + '</span>' + now + '</button></li>';
-      return '<li><button data-act="day" data-wd="' + wd + '"><span class="dn">' + dayN(wd) + '</span><span class="kn"><b>' + T(KINDS[kind].name) + '</b><span>' + T(KINDS[kind].sub) + '</span></span>' + now + '<span class="chev">‹</span></button></li>';
+      return '<li><button data-act="day" data-wd="' + wd + '" data-kind="' + kind + '"><span class="dn">' + dayN(wd) + '</span><span class="kn"><b>' + T(KINDS[kind].name) + '</b><span>' + T(KINDS[kind].sub) + '</span></span>' + now + '<span class="chev">‹</span></button></li>';
     }).join('');
     return '<section><h2 class="section-title">' + T('المراحل') + '</h2>' + phases + '</section>' +
-      '<section><h2 class="section-title">' + T('جدول الأسبوع') + '</h2><ul class="sched">' + rows + '</ul><p class="note" style="margin-top:10px">' + T('اضغط على يوم لترى تمارينه في مرحلتك الحالية. المستوى: {0}.', T(LEVELS[state.settings.level].name)) + '</p></section>';
+      '<section><h2 class="section-title">' + T('جدول الأسبوع') + '</h2><ul class="sched">' + rows + '</ul><p class="note" style="margin-top:10px">' + T('الخطة تبدأ من أول يوم تمرين لك، وأيام الراحة تُحسب بعده. ولو فاتك تمرين ينتظرك.') + '</p><p class="note">' + T('اضغط على يوم لترى تمارينه في مرحلتك الحالية. المستوى: {0}.', T(LEVELS[state.settings.level].name)) + '</p></section>';
   }
 
   function progressHTML(d) {
@@ -2855,9 +2884,8 @@ const wallHandY = wTop.S[1];
   function stopFig() { if (fig) { fig.stop(); fig = null; } }
   function closeSheet() { stopFig(); stopPreview(); const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; }
 
-  function openDay(wd) {
-    const kind = SCHEDULE[wd];
-    if (!kind) return;
+  function openDay(wd, kind) {
+    if (!KINDS[kind]) return;
     const d = derive();
     const b = IW.buildSession(state.settings.level, kind, d.rel);
     const items = b.ex.map((e) => '<li><b><span>' + esc(T(e.name)) + '</span><span class="tg">' + tgText(e, e.n) + '</span></b><span>' + esc(T(e.tip)) + '</span>' + (moveOf(e.name) ? '<button class="link" data-act="move" data-id="' + moveOf(e.name).id + '">' + T('شرح الحركة والعضلات') + '</button>' : '') + '</li>').join('');
@@ -3037,7 +3065,7 @@ const wallHandY = wTop.S[1];
 
   function startSession() {
     const d = derive();
-    const kind = IW.kindFor(d.t);
+    const kind = IW.kindOn(state.logs, d.t, d.t);
     if (!kind || state.logs[d.t]) return;
     primeAudio();
     const b = IW.buildSession(state.settings.level, kind, d.rel);
@@ -3241,7 +3269,7 @@ const wallHandY = wTop.S[1];
     pick: (b) => { pick = b.dataset.level; render(); },
     begin: () => { state.settings = { level: pick, start: todayKey(), v: 1 }; saveSettings(); tab = 'home'; render(); window.scrollTo(0, 0); },
     level: (b) => { state.settings.level = b.dataset.level; saveSettings(); openSettings(); render(); },
-    day: (b) => openDay(+b.dataset.wd),
+    day: (b) => openDay(+b.dataset.wd, b.dataset.kind),
     start: startSession,
     resume: resumeSession,
     'discard-ask': () => openSheet('<h3>' + T('إلغاء التمرين الجاري؟') + '</h3><p class="note">' + T('ما أنجزته في هذا التمرين لن يُحفظ.') + '</p><button class="btn ghost" data-act="sheet-close">' + T('رجوع') + '</button><button class="btn danger" data-act="discard-yes">' + T('إلغاء التمرين') + '</button>'),
