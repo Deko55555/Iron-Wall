@@ -66,6 +66,13 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
-      - name: Note about the Google Play bundle
+      # Without the secrets, build the bundle with a throwaway key: it proves the release build works, and is not uploaded.
+      - name: Check the release build
         if: env.HAS_UPLOAD_KEY != 'true'
-        run: echo "::notice::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets to also build the Google Play bundle."
+        working-directory: android
+        run: |
+          keytool -genkeypair -alias upload -keyalg RSA -keysize 2048 -validity 2 -storetype PKCS12 \
+            -keystore "$RUNNER_TEMP/test.p12" -storepass throwaway123 -keypass throwaway123 -dname "CN=test"
+          KEYSTORE_PATH="$RUNNER_TEMP/test.p12" KEYSTORE_PASSWORD=throwaway123 ./gradlew bundleRelease --no-daemon
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+          echo "::notice::Release build OK. Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets to get the Google Play bundle."
