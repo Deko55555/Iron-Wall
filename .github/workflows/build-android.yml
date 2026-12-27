@@ -41,6 +41,25 @@ jobs:
       - name: Sync web files into Android
         run: npx cap sync android
 
+      # The web wake lock is not reliable inside Android WebView, so keep the screen on natively.
+      - name: Keep the screen on while the app is open
+        run: |
+          cat > android/app/src/main/java/com/ironwall/app/MainActivity.java <<'EOF'
+          package com.ironwall.app;
+
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              }
+          }
+          EOF
+
       - name: Build debug APK
         working-directory: android
         run: |
