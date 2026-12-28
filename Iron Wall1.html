@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-mA61Alps98h4pPoZGUtZfbgzRgp5YqcmLkPlU6ldiqU=' 'sha256-9LIC4hFbuoEAPW/9gQ4NYYRgYv9HmEgHpEEKxh1W6VA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-Gr4keQh+MDIe6sWkZ4QlTrZIwzED78sivMIhj6G9dzY=' 'sha256-B9Bh32BABdP8rUpRubpeRJi3bKK5gLFi607rndMjSk0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Iron Wall</title>
 <meta name="theme-color" content="#141211">
@@ -328,7 +328,8 @@ button.mchip { min-height: 36px; }
 
 /* ---------- workout screen: the move, a big counter, previous / done / next ---------- */
 .s-stage { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 8px; display: flex; justify-content: center; }
-.s-stage .fig { width: 100%; height: min(34vh, 290px); }
+.s-stage .fig { width: 100%; height: clamp(170px, calc(100vh - 530px), min(34vh, 290px)); } /* give way so the main button stays on screen */
+.s-stage.short .fig { height: clamp(130px, calc(100vh - 590px), min(34vh, 290px)); }
 .s-stage.mini .fig { height: min(20vh, 160px); }
 .s-body.work { align-items: center; text-align: center; justify-content: space-evenly; gap: 10px; }
 .s-body.work .s-name { font-size: 30px; }
@@ -388,15 +389,31 @@ textarea.code { width: 100%; min-height: 96px; flex: none; box-sizing: border-bo
 .remacts { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .remacts .btn { width: 100%; }
 
+/* settings page: cards of rows with a coloured icon, a title, the current value and a chevron */
+.settings { display: flex; flex-direction: column; gap: 14px; }
+.settings h1 { margin: 0; font-family: var(--display); font-size: 28px; font-weight: 700; }
+.set-card { list-style: none; margin: 0; padding: 0 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+.set-card li + li { border-top: 1px solid var(--line); }
+.set-row { width: 100%; min-height: 68px; display: flex; align-items: center; gap: 14px; padding: 10px 0; text-align: start; }
+.set-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: #fff; flex: none; }
+.c-green { background: #37925a; } .c-red { background: var(--brick); } .c-blue { background: #2f7fc4; } .c-orange { background: #d98a14; }
+.c-purple { background: #6d4bb0; } .c-teal { background: #178a94; } .c-slate { background: #566e7c; } .c-danger { background: #7a2e24; }
+.set-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.set-tx b { font-size: 16px; font-weight: 600; }
+.set-tx small { font-size: 13px; color: var(--muted); }
+.set-chev { flex: none; color: var(--muted); }
+[dir="rtl"] .set-chev { transform: scaleX(-1); }
+.set-card.danger b { color: #ff9b86; }
+.s-say svg { width: 18px; height: 18px; }
+.s-say[aria-pressed="true"] { background: var(--brick); border-color: var(--brick); color: #fff; }
+
+
 </style>
 </head>
 <body>
 <div id="app">
   <header class="top">
     <span class="wordmark" dir="ltr">IRON WALL</span>
-    <button class="icon-btn" id="btn-settings" data-act="settings" data-i18n-aria="الإعدادات" aria-label="الإعدادات">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-    </button>
   </header>
   <main id="view" aria-live="polite"></main>
   <nav class="tabs" id="tabs" data-i18n-aria="التنقل" aria-label="التنقل">
@@ -415,6 +432,10 @@ textarea.code { width: 100%; min-height: 96px; flex: none; box-sizing: border-bo
     <button data-act="tab" data-tab="progress">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>
       <span data-i18n="التقدم">التقدم</span>
+    </button>
+    <button data-act="tab" data-tab="settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      <span data-i18n="الإعدادات">الإعدادات</span>
     </button>
   </nav>
 </div>
@@ -485,768 +506,7 @@ textarea.code { width: 100%; min-height: 96px; flex: none; box-sizing: border-bo
   root.I18N = { T, day, set, apply: applyDoc, LANGS, get lang() { return lang; }, get dir() { return find(lang).dir; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-window.IWL=window.IWL||{};window.IWL.en={
-"غداً": "Tomorrow",
-"{0} · المرحلة {1}": "{0} · Phase {1}",
-"تمرين جزئي": "Partial workout",
-"ث": "s",
-"لكل رجل": "per leg",
-"جدار الطوب: {0} طوبة مكتملة": "Brick wall: {0} bricks completed",
-"شرح حركة {0}": "How to do {0}",
-"راحة": "Rest",
-"التمرين القادم: {0} · {1}": "Next workout: {0} · {1}",
-"اليوم · {0}": "Today · {0}",
-"تم تمرين اليوم": "Today's workout is done",
-"دقيقة": "min",
-"مجموعة": "sets",
-"تكرار": "reps",
-"يوم راحة": "Rest day",
-"العضلات تتعافى في أيام الراحة، وراحتك جزء من الخطة.": "Your muscles recover on rest days, and resting is part of the plan.",
-"مشي خفيف نحو 20 دقيقة.": "A light walk of about 20 minutes.",
-"تمدد للكتفين والورك 10 دقائق.": "Stretch your shoulders and hips for 10 minutes.",
-"نوم كافٍ وبروتين في وجباتك.": "Enough sleep and protein in your meals.",
-"تمرين جارٍ · {0}": "Workout in progress · {0}",
-"أنجزت {0} من {1} مجموعة.": "You finished {0} of {1} sets.",
-"كمّل التمرين": "Continue workout",
-"إلغاء": "Cancel",
-"تمرين اليوم · {0}": "Today's workout · {0}",
-"{0} تمارين": "{0} exercises",
-"{0} مجموعات لكل تمرين": "{0} sets per exercise",
-"حوالي {0} دقيقة": "About {0} min",
-"ابدأ التمرين": "Start workout",
-"ابدأ المستوى المتوسط": "Start the intermediate level",
-"اكتملت الخطة": "Plan complete",
-"أنهيت 12 أسبوعاً. جدارك قوي.": "You finished 12 weeks. Your wall is strong.",
-"اختر الخطوة التالية. يمكنك تغيير المستوى لاحقاً من الإعدادات.": "Choose your next step. You can change your level later in Settings.",
-"الخطوة التالية: مرحلة الإتقان بأرقام أعلى كل 4 أسابيع.": "Next step: Mastery phase, with higher targets every 4 weeks.",
-"كمّل في مرحلة الإتقان": "Continue in Mastery phase",
-"المرحلة {0} · {1}": "Phase {0} · {1}",
-"من {0} طوبة": "of {0} bricks",
-"طوبة": "bricks",
-"سلسلة": "streak",
-"هذا الأسبوع": "This week",
-"الإتقان": "Mastery",
-"أرقام أعلى من المرحلة السابقة. تتقدّم كل 4 أسابيع بلا توقف.": "Higher numbers than the previous phase. It keeps progressing every 4 weeks, with no end.",
-"مكتملة": "Completed",
-"المرحلة الحالية": "Current phase",
-"قادمة": "Upcoming",
-"الطوب {0} فما فوق · {1} مجموعات · راحة {2} ثانية": "Bricks {0}+ · {1} sets · {2} s rest",
-"الطوب {0}–{1} · {2} مجموعات · راحة {3} ثانية": "Bricks {0}–{1} · {2} sets · {3} s rest",
-"اليوم": "Today",
-"المراحل": "Phases",
-"جدول الأسبوع": "Weekly schedule",
-"اضغط على يوم لترى تمارينه في مرحلتك الحالية. المستوى: {0}.": "Tap a day to see its exercises for your current phase. Level: {0}.",
-"الحالي": "Current",
-"أرقامك القياسية تظهر بعد أول تمرين.": "Your personal bests appear after your first workout.",
-"جزئي": "partial",
-"{0} مجموعة": "{0} sets",
-"{0} دقيقة": "{0} min",
-"السلسلة الحالية": "Current streak",
-"أفضل سلسلة": "Best streak",
-"تمارين مكتملة": "Workouts completed",
-"مجموع التكرارات": "Total reps",
-"السلسلة هي عدد التمارين المتتالية دون تفويت يوم تمرين. أيام الراحة لا تكسرها.": "Your streak counts consecutive workouts without missing a training day. Rest days do not break it.",
-"آخر 8 أسابيع": "Last 8 weeks",
-"عدد التمارين في كل أسبوع": "Workouts in each week",
-"أرقامك القياسية": "Your personal bests",
-"آخر التمارين": "Recent workouts",
-"لا توجد تمارين مسجلة بعد.": "No workouts logged yet.",
-"تحتاج: {0}": "Needs: {0}",
-"خطة 12 أسبوعاً · 4 تمارين أسبوعياً": "12-week plan · 4 workouts a week",
-"ابنِ جدارك طوبة بعد طوبة.": "Build your wall, brick by brick.",
-"كل تمرين تكمله يضيف طوبة. 48 طوبة هي 12 أسبوعاً وثلاث مراحل. اختر مستواك وابدأ من اليوم.": "Every workout you finish adds a brick. 48 bricks make 12 weeks and three phases. Pick your level and start today.",
-"ابدأ الخطة": "Start the plan",
-"حدثت مشكلة غير متوقعة": "Something unexpected happened",
-"لم يتم تغيير بياناتك. أعد تحميل الصفحة، وإن تكررت المشكلة يمكنك مسح البيانات والبدء من جديد.": "Your data was not changed. Reload the page. If it keeps happening, you can clear your data and start over.",
-"إعادة التحميل": "Reload",
-"مسح كل البيانات": "Clear all data",
-"شرح الحركة والعضلات": "Move guide and muscles",
-"المرحلة {0} · {1} تمارين · راحة {2} ثانية بين المجموعات": "Phase {0} · {1} exercises · {2} s rest between sets",
-"إغلاق": "Close",
-"أسهل": "Easier",
-"أصعب": "Harder",
-"المستوى {0} من {1}": "Level {0} of {1}",
-"حركة": "Motion",
-"البداية": "Start",
-"النهاية": "End",
-"ما الذي تقويه": "What it strengthens",
-"العضلات من الأمام": "Muscles from the front",
-"أمام": "Front",
-"العضلات من الخلف": "Muscles from the back",
-"خلف": "Back",
-"أساسية": "Primary",
-"مساندة": "Supporting",
-"طريقة الأداء": "How to do it",
-"أخطاء شائعة": "Common mistakes",
-"للمبتدئين": "For beginners",
-"مستويات هذه الحركة": "Levels of this move",
-"لا توجد تمارين مرتبطة بها بعد. ستظهر مع إضافة بقية الحركات.": "No exercises are linked to it yet. They will appear as more moves are added.",
-"تمارين تقويها": "Exercises that train it",
-"من الأمام": "Front view",
-"من الخلف": "Back view",
-"اضغط على أي عضلة لترى اسمها ووظيفتها والتمارين التي تقويها.": "Tap any muscle to see its name, its job and the exercises that train it.",
-"تشريح الجسم": "Body anatomy",
-"كل العضلات": "All muscles",
-"تعذر الحفظ في حسابك آخر مرة. بياناتك محفوظة على هذا الجهاز.": "Your last save to your account failed. Your data is safe on this device.",
-"بياناتك محفوظة في حسابك وتظهر على أي جهاز تفتح منه هذه الصفحة.": "Your data is saved to your account and shows on any device where you open this page.",
-"بياناتك محفوظة في هذا المتصفح فقط. مسح بيانات المتصفح يحذفها.": "Your data is saved in this browser only. Clearing browser data deletes it.",
-"جارٍ الاتصال بحسابك لحفظ بياناتك": "Connecting to your account to save your data…",
-"الإعدادات": "Settings",
-"اللغة": "Language",
-"المستوى": "Level",
-"يتغير مستوى التمارين القادمة فقط.": "Changes the level of upcoming workouts only.",
-"إنهاء التمرين": "End workout",
-"المرحلة {0} · تمرين {1} من {2}": "Phase {0} · Exercise {1} of {2}",
-"ثبّت. يُسجَّل تلقائياً عند انتهاء العدّ.": "Hold the position. It is logged automatically when the countdown ends.",
-"إلغاء العدّ": "Cancel countdown",
-"إنهاء وتسجيل": "Finish and log",
-"أنقص": "Decrease",
-"زِد": "Increase",
-"الثواني": "Seconds",
-"التكرارات": "Repetitions",
-"ابدأ العدّ التنازلي": "Start countdown",
-"خلصت المجموعة": "Set done",
-"التمرين السابق": "Previous exercise",
-"التمرين التالي": "Next exercise",
-"سجّل بدون عدّ": "Log without counting",
-"المجموعة {0} من {1} · الهدف {2}": "Set {0} of {1} · Target {2}",
-"التالي": "Next",
-"ابدأ الآن": "Start now",
-"تمت إضافة طوبة إلى جدارك": "A brick was added to your wall",
-"رجوع": "Back",
-"إنهاء التمرين؟": "End the workout?",
-"احفظ ما أنجزته": "Save what you did",
-"يمكنك حفظ التمرين بعد إنجاز نصف المجموعات على الأقل.": "You can save the workout after completing at least half of the sets.",
-"ألغِ بدون حفظ": "Discard without saving",
-"إلغاء التمرين الجاري؟": "Cancel the workout in progress?",
-"ما أنجزته في هذا التمرين لن يُحفظ.": "What you did in this workout will not be saved.",
-"إلغاء التمرين": "Cancel workout",
-"مسح كل البيانات؟": "Clear all data?",
-"سيُحذف جدارك وكل تمارينك المسجلة ولا يمكن التراجع.": "Your wall and all your logged workouts will be deleted. This cannot be undone.",
-"تراجع": "Go back",
-"نعم، امسح كل شيء": "Yes, clear everything",
-"دفع": "Push",
-"صدر · كتف · ترايسبس": "Chest · Shoulders · Triceps",
-"سحب": "Pull",
-"ظهر · بايسبس · قبضة": "Back · Biceps · Grip",
-"أرجل وبطن": "Legs and core",
-"أرجل": "Legs",
-"أرجل · ورك · جذع": "Legs · Hips · Core",
-"جسم كامل": "Full body",
-"كامل": "Full",
-"دائرة تمارين متنوعة": "A varied circuit of exercises",
-"الأساس": "Foundation",
-"تثبيت الشكل الصحيح وبناء العادة.": "Lock in correct form and build the habit.",
-"البناء": "Build",
-"مجموعة إضافية في كل تمرين وتكرارات أكثر.": "An extra set in every exercise and more reps.",
-"القوة": "Strength",
-"أعلى عدد تكرارات وراحة أطول بين المجموعات.": "The most reps and longer rest between sets.",
-"مبتدئ": "Beginner",
-"ضغط مائل، سحب أسترالي وسكوات بوزن الجسم.": "Incline push-ups, Australian rows and bodyweight squats.",
-"كرسي ثابت، طاولة ثقيلة، عقلة": "A sturdy chair, a heavy table, a pull-up bar",
-"متوسط": "Intermediate",
-"ضغط عادي، عقلة، غطس وسكوات بلغاري.": "Regular push-ups, pull-ups, dips and Bulgarian split squats.",
-"عقلة، كرسيان ثابتان أو متوازي": "A pull-up bar, two sturdy chairs or parallel bars",
-"ضغط مائل": "Incline push-up",
-"يداك على حافة ثابتة أعلى من قدميك والجسم خط مستقيم. انزل حتى يقترب صدرك من الحافة.": "Hands on a stable edge higher than your feet, body in a straight line. Lower until your chest nears the edge.",
-"ضغط من الركبتين": "Knee push-up",
-"جسمك مستقيم من الركبة إلى الكتف. انزل ببطء ثانيتين وادفع بقوة.": "Body straight from knee to shoulder. Lower slowly for two seconds and push hard.",
-"غطس الكرسي": "Chair dip",
-"يداك على حافة كرسي ثابت خلف ظهرك. انزل حتى تقارب المرفقان زاوية قائمة.": "Hands on the edge of a sturdy chair behind you. Lower until your elbows reach a right angle.",
-"ضغط بايك": "Pike push-up",
-"الورك مرتفع على شكل حرف V مقلوب. انزل برأسك نحو الأرض بين يديك.": "Hips high in an inverted V. Lower your head toward the floor between your hands.",
-"بلانك": "Plank",
-"المرفقان تحت الكتفين. شد البطن والأرداف ولا تدع الظهر يهبط.": "Elbows under shoulders. Brace your abs and glutes and do not let your back sag.",
-"سحب أسترالي": "Australian row",
-"تحت طاولة ثقيلة وثابتة، ويداك على حافتها. اسحب صدرك نحو الحافة واضغط لوحي الكتف معاً.": "Under a heavy, stable table, hands on its edge. Pull your chest to the edge and squeeze your shoulder blades together.",
-"سوبرمان": "Superman",
-"استلقِ على بطنك وارفع الذراعين والساقين معاً وثبّت ثانيتين في الأعلى.": "Lie on your stomach and lift your arms and legs together, holding for two seconds at the top.",
-"رفع الذراعين على شكل Y": "Y-raise",
-"مستلقياً على بطنك، ارفع الذراعين فوق الرأس على شكل Y ببطء ثم أنزلهما.": "Lying on your stomach, slowly raise your arms overhead in a Y shape, then lower them.",
-"هولو هولد": "Hollow hold",
-"ظهرك السفلي ملتصق بالأرض. ارفع الكتفين والساقين قليلاً وثبّت.": "Lower back pressed into the floor. Lift your shoulders and legs slightly and hold.",
-"تعليق على العقلة": "Bar hang",
-"كتفاك بعيدان عن أذنيك. اصعد وانزل بكرسي ولا تقفز من التعليق.": "Shoulders away from your ears. Step up and down with a chair and do not jump off the hang.",
-"سكوات بوزن الجسم": "Bodyweight squat",
-"القدمان بعرض الكتفين. انزل حتى يوازي الفخذان الأرض والركبتان باتجاه أصابع القدم.": "Feet shoulder-width apart. Lower until your thighs are parallel to the floor, knees tracking over your toes.",
-"لانجز بالتناوب": "Alternating lunges",
-"خطوة واسعة للأمام ثم انزل حتى تقترب الركبة الخلفية من الأرض. العدد لكل رجل.": "Take a big step forward, then lower until your back knee nears the floor. Count each leg.",
-"جسر الورك": "Hip bridge",
-"اضغط بكعبيك وارفع الورك حتى يصير الجسم خطاً مستقيماً من الكتف إلى الركبة. ثبّت ثانية.": "Press through your heels and lift your hips until your body is a straight line from shoulder to knee. Hold one second.",
-"رفع السمانة": "Calf raise",
-"ارتفع على أطراف الأصابع ببطء ثم انزل في ثلاث ثوانٍ.": "Rise slowly onto your toes, then lower over three seconds.",
-"رفع الساقين مستلقياً": "Lying leg raise",
-"ظهرك ملتصق بالأرض. ارفع الساقين مستقيمتين وانزل ببطء دون أن تلمس الأرض.": "Back flat on the floor. Raise your straight legs and lower slowly without touching the floor.",
-"بيربي بدون قفز": "No-jump burpee",
-"من الوقوف ضع يديك على الأرض، خطوة للخلف إلى وضع الضغط، ثم عُد واقفاً.": "From standing, place your hands on the floor, step back into a push-up position, then return to standing.",
-"يداك على حافة ثابتة أعلى من قدميك والجسم خط مستقيم.": "Hands on a stable edge higher than your feet, body in a straight line.",
-"تسلق الجبل": "Mountain climber",
-"من وضع الضغط اسحب الركبتين نحو الصدر بالتناوب بإيقاع ثابت. عُدّ كل خطوة.": "From a push-up position, drive your knees toward your chest in turn at a steady rhythm. Count every step.",
-"القدمان بعرض الكتفين. انزل حتى يوازي الفخذان الأرض.": "Feet shoulder-width apart. Lower until your thighs are parallel to the floor.",
-"المرفقان تحت الكتفين. شد البطن والأرداف.": "Elbows under shoulders. Brace your abs and glutes.",
-"ضغط عادي": "Push-up",
-"جسم مستقيم والمرفقان بزاوية 45° عن الجسم. انزل حتى يقترب صدرك من الأرض.": "Body straight, elbows at 45° from your body. Lower until your chest nears the floor.",
-"ضغط ماسي": "Diamond push-up",
-"ضع يديك تحت الصدر بحيث يلتقي الإبهامان والسبابتان على شكل ماسة.": "Place your hands under your chest so your thumbs and index fingers form a diamond.",
-"غطس متوازي": "Parallel dip",
-"بين كرسيين ثابتين أو على متوازي. انزل حتى زاوية قائمة ثم ادفع للأعلى.": "Between two sturdy chairs or on parallel bars. Lower to a right angle, then push up.",
-"ضغط بايك مرتفع": "Elevated pike push-up",
-"قدماك على كرسي والورك للأعلى. انزل برأسك نحو الأرض بين يديك.": "Feet on a chair and hips up. Lower your head toward the floor between your hands.",
-"عقلة": "Pull-up",
-"ابدأ من تعليق كامل واسحب حتى يتجاوز ذقنك العقلة. انزل ببطء في ثلاث ثوانٍ.": "Start from a full hang and pull until your chin clears the bar. Lower slowly over three seconds.",
-"عقلة بقبضة عكسية": "Chin-up",
-"راحتاك نحوك بعرض الكتفين. تركز الحركة أكثر على البايسبس.": "Palms facing you, shoulder-width apart. The movement works your biceps more.",
-"سحب أسترالي بقدمين مرتفعتين": "Feet-elevated Australian row",
-"قدماك على كرسي لرفع الصعوبة. اضغط لوحي الكتف معاً في أعلى الحركة.": "Feet on a chair to make it harder. Squeeze your shoulder blades together at the top.",
-"تعليق نشط": "Active hang",
-"كتفاك بعيدان عن أذنيك والصدر مرفوع قليلاً.": "Shoulders away from your ears and chest slightly lifted.",
-"سكوات بلغاري": "Bulgarian split squat",
-"قدمك الخلفية على كرسي. انزل عمودياً للأسفل. العدد لكل رجل.": "Back foot on a chair. Lower straight down. Count each leg.",
-"سكوات قفز": "Jump squat",
-"انزل ثم اقفز بخفة واهبط بهدوء مع ثني الركبتين.": "Lower, then jump lightly and land softly with bent knees.",
-"سكوات بيستول بمساعدة": "Assisted pistol squat",
-"تمسك بشيء ثابت وانزل على رجل واحدة. العدد لكل رجل.": "Hold something stable and lower on one leg. Count each leg.",
-"جسر الورك برجل واحدة": "Single-leg hip bridge",
-"ارفع إحدى الساقين مستقيمة واضغط بكعب الأخرى لرفع الورك. العدد لكل رجل.": "Extend one leg straight and press through the other heel to lift your hips. Count each leg.",
-"رفع الساقين": "Leg raise",
-"ظهرك ملتصق بالأرض. ارفع الساقين مستقيمتين وانزل ببطء.": "Back flat on the floor. Raise your straight legs and lower slowly.",
-"بيربي": "Burpee",
-"من وضع الضغط عُد بقدميك ثم اقفز للأعلى في نهاية كل تكرار.": "From a push-up position, bring your feet in, then jump up at the end of every rep.",
-"جسم مستقيم. انزل حتى يقترب صدرك من الأرض.": "Body straight. Lower until your chest nears the floor.",
-"ضغط الحائط": "Wall push-up",
-"الذراعان ممدودتان": "Arms extended",
-"الصدر يقترب من الحائط": "Chest nears the wall",
-"أسهل نسخة من الضغط. تتعلم فيها وضع الجسم المستقيم وحركة الدفع بدون حمل ثقيل على الكتفين.": "The easiest push-up. You learn the straight body position and the pushing motion without heavy load on the shoulders.",
-"قف أمام الحائط على بعد خطوة ونصف.": "Stand facing a wall, about one and a half steps away.",
-"ضع كفيك على الحائط بمستوى الكتفين وبعرض أوسع قليلاً منهما.": "Place your palms on the wall at shoulder height, slightly wider than your shoulders.",
-"اثنِ المرفقين وقرّب صدرك من الحائط والجسم كله خط مستقيم من الكعب إلى الرأس.": "Bend your elbows and bring your chest toward the wall, your whole body in a straight line from heels to head.",
-"ادفع الحائط بعيداً حتى تفرد الذراعين.": "Push the wall away until your arms are straight.",
-"ترك الورك يبرز للخلف فيتكسر خط الجسم.": "Letting the hips stick out backward, which breaks the body line.",
-"رفع الكتفين نحو الأذنين.": "Shrugging the shoulders toward the ears.",
-"تحريك الرأس للأمام بدل الصدر.": "Moving the head forward instead of the chest.",
-"شهيق وأنت تنزل، زفير وأنت تدفع.": "Breathe in as you lower, breathe out as you push.",
-"ابدأ بـ 10 تكرارات بطيئة. حين تصبح 3 مجموعات من 15 بسهولة، انتقل إلى الضغط المائل.": "Start with 10 slow reps. When 3 sets of 15 feel easy, move on to the incline push-up.",
-"الصدر قرب الحافة": "Chest near the edge",
-"كلما ارتفعت يداك قلّ وزن الجسم الذي تدفعه. هذا مستوى وسط بين الحائط والضغط العادي.": "The higher your hands, the less body weight you push. This is a middle level between the wall and the regular push-up.",
-"ضع يديك على حافة ثابتة (طاولة ثقيلة أو كرسي مثبت) بعرض أوسع قليلاً من الكتفين.": "Place your hands on a stable edge (a heavy table or a fixed chair), slightly wider than your shoulders.",
-"ارجع بقدميك حتى يصير الجسم خطاً مستقيماً من الكعب إلى الرأس.": "Step your feet back until your body is a straight line from heels to head.",
-"اشدّ البطن والأرداف ثم انزل حتى يقترب صدرك من الحافة.": "Brace your abs and glutes, then lower until your chest nears the edge.",
-"ادفع حتى تفرد المرفقين دون قفل عنيف.": "Push up until your elbows are straight, without locking them hard.",
-"انحناء الظهر السفلي نحو الأرض.": "Letting the lower back sag toward the floor.",
-"فتح المرفقين للجانبين بزاوية 90°. اجعلهما بزاوية 45° تقريباً.": "Flaring the elbows out to 90°. Keep them at about 45°.",
-"النزول نصف نزلة فقط.": "Lowering only halfway.",
-"شهيق للنزول، زفير مع الدفع.": "Breathe in to lower, breathe out as you push.",
-"اختر حافة ثابتة تماماً لا تنزلق. كلما خفضت الحافة صارت الحركة أصعب.": "Pick an edge that is completely stable and will not slide. The lower the edge, the harder the move.",
-"الصدر قرب الأرض": "Chest near the floor",
-"ضغط حقيقي على الأرض لكن بنقطة ارتكاز عند الركبتين، فيقلّ الحمل ويبقى الجذع مشدوداً.": "A real push-up on the floor, but pivoting at the knees, so the load is lighter and the torso stays braced.",
-"اركع على فرشة أو بطانية ويداك تحت الكتفين تقريباً.": "Kneel on a mat or blanket with your hands about under your shoulders.",
-"ثبّت خطاً مستقيماً من الركبة إلى الكتف، والقدمان مرفوعتان خلفك.": "Hold a straight line from knee to shoulder, with your feet lifted behind you.",
-"انزل ببطء ثانيتين حتى يقترب صدرك من الأرض.": "Lower slowly over two seconds until your chest nears the floor.",
-"ادفع الأرض بقوة حتى تفرد المرفقين.": "Push the floor away hard until your elbows are straight.",
-"إبقاء الورك مرتفعاً أو منخفضاً عن خط الجسم.": "Keeping the hips higher or lower than the body line.",
-"النزول بالرأس فقط.": "Lowering with the head only.",
-"الجلوس للخلف على الكعبين.": "Sitting back onto your heels.",
-"هذا هو المستوى الذي تحتاجه قبل الضغط العادي. حين تصل إلى 3 × 15 بشكل نظيف جرّب الضغط العادي.": "This is the level you need before the regular push-up. When you reach 3 × 15 with clean form, try the regular push-up.",
-"الحركة الكلاسيكية. تبني الصدر والكتف والترايسبس والجذع معاً بوزن جسمك كاملاً.": "The classic move. It builds chest, shoulders, triceps and core together using your full body weight.",
-"ضع يديك تحت الكتفين أو أوسع منهما قليلاً وأصابع القدمين على الأرض.": "Place your hands under your shoulders or slightly wider, with your toes on the floor.",
-"اشدّ البطن والأرداف ليصير الجسم خطاً مستقيماً.": "Brace your abs and glutes so your body is a straight line.",
-"انزل حتى يقترب صدرك من الأرض والمرفقان بزاوية 45° عن الجسم.": "Lower until your chest nears the floor, with your elbows at 45° from your body.",
-"ادفع الأرض حتى تفرد الذراعين.": "Push the floor away until your arms are straight.",
-"هبوط الورك أو ارتفاعه عن خط الجسم.": "Letting the hips sag or rise above the body line.",
-"فتح المرفقين على شكل حرف T.": "Flaring the elbows into a T shape.",
-"ثني الرقبة ورفع الذقن للأمام.": "Bending the neck and pushing the chin forward.",
-"لا تستطيع 5 تكرارات نظيفة؟ ارجع للضغط من الركبتين أو الضغط المائل ولا تتعجل.": "Can't do 5 clean reps? Go back to the knee push-up or the incline push-up and do not rush.",
-"اليدان معاً تحت الصدر": "Hands together under the chest",
-"الصدر يلمس اليدين تقريباً": "Chest almost touches the hands",
-"اليدان متقاربتان تحت الصدر فيعمل الترايسبس أكثر. هو أصعب الضغط في هذه المجموعة.": "With your hands close together under your chest, your triceps work harder. It is the hardest push-up in this group.",
-"الجسم خط مستقيم والمرفقان قريبان من الأضلاع.": "Body in a straight line, elbows close to your ribs.",
-"انزل حتى يقترب صدرك من يديك.": "Lower until your chest nears your hands.",
-"ادفع حتى تفرد المرفقين.": "Push up until your elbows are straight.",
-"ترك المرفقين يتفتحان للجانبين.": "Letting the elbows flare out to the sides.",
-"انحناء الظهر السفلي.": "Sagging in the lower back.",
-"ألم في الرسغ: افتح اليدين قليلاً أو ارجع للضغط العادي.": "Wrist pain: spread your hands a little or go back to the regular push-up.",
-"إن شعرت بألم في الرسغ أو المرفق فباعد يديك قليلاً. الماسة الكاملة تحتاج وقتاً.": "If you feel pain in your wrist or elbow, move your hands slightly apart. A full diamond takes time.",
-"سحب أسترالي عالٍ": "High Australian row",
-"الصدر عند العقلة": "Chest at the bar",
-"الجسم شبه واقف فيكون الحمل خفيفاً. هنا تتعلم حركة السحب بضم لوحي الكتف.": "Your body is almost upright, so the load is light. Here you learn the pulling motion by squeezing your shoulder blades.",
-"امسك عقلة أو قضيباً ثابتاً مرتفعاً عن الصدر ويداك بعرض الكتفين.": "Grab a stable bar or rail above chest height, hands shoulder-width apart.",
-"ابعد قدميك للأمام قليلاً وأنت مائل للخلف، والجسم خط مستقيم.": "Walk your feet forward a little and lean back, your body in a straight line.",
-"اسحب صدرك نحو القضيب وضُمّ لوحي الكتف معاً.": "Pull your chest toward the bar and squeeze your shoulder blades together.",
-"انزل ببطء حتى تفرد الذراعين.": "Lower slowly until your arms are straight.",
-"ترك الورك يهبط.": "Letting the hips sag.",
-"السحب بالذراعين فقط. ابدأ الحركة بضم لوحي الكتف.": "Pulling with the arms only. Start the movement by squeezing the shoulder blades.",
-"زفير مع السحب، شهيق مع النزول.": "Breathe out as you pull, breathe in as you lower.",
-"كلما قرّبت قدميك من القضيب صارت الحركة أسهل. استخدم قضيباً ثابتاً تماماً.": "The closer your feet are to the bar, the easier the move. Use a completely stable bar.",
-"الصدر عند الحافة": "Chest at the edge",
-"سحب أفقي بوزن الجسم. الأساس الذي تبني عليه العقلة.": "A horizontal bodyweight pull. The foundation you build the pull-up on.",
-"استلقِ تحت طاولة ثقيلة أو قضيب منخفض وأمسك الحافة بعرض الكتفين.": "Lie under a heavy table or a low bar and grab the edge shoulder-width apart.",
-"الكعبان على الأرض والجسم خط مستقيم من الكتف إلى الكعب.": "Heels on the floor and your body a straight line from shoulder to heel.",
-"اسحب صدرك نحو الحافة وضُمّ لوحي الكتف في الأعلى.": "Pull your chest toward the edge and squeeze your shoulder blades together at the top.",
-"انزل ببطء ثلاث ثوانٍ.": "Lower slowly over three seconds.",
-"هبوط الورك نحو الأرض.": "Letting the hips drop toward the floor.",
-"مدّ الرقبة للأمام.": "Reaching the neck forward.",
-"استخدام الزخم بدل التحكم.": "Using momentum instead of control.",
-"لا تستطيع 6 تكرارات؟ ارجع إلى النسخة الأعلى وقلل زاوية الميل.": "Can't do 6 reps? Go back to the higher version and reduce the angle.",
-"رفع القدمين يجعل الجسم أفقياً فيحمل ظهرك وزناً أكبر. هذه آخر خطوة قبل العقلة.": "Raising the feet makes your body horizontal, so your back carries more weight. This is the last step before the pull-up.",
-"ضع كعبيك على كرسي أو صندوق ثابت وأمسك الحافة بعرض الكتفين.": "Place your heels on a stable chair or box and grab the edge shoulder-width apart.",
-"اجعل الجسم خطاً مستقيماً من الكتف إلى الكعب.": "Keep your body a straight line from shoulder to heel.",
-"اسحب الصدر نحو الحافة وضُمّ لوحي الكتف.": "Pull your chest toward the edge and squeeze your shoulder blades together.",
-"انزل ببطء حتى فرد الذراعين.": "Lower slowly until your arms are straight.",
-"انحناء الظهر السفلي أو هبوطه.": "Sagging or arching the lower back.",
-"سحب الرأس بدل الصدر.": "Pulling the head instead of the chest.",
-"قصر الحركة وعدم فرد الذراعين.": "Cutting the range short and not straightening your arms.",
-"اثبت على 3 × 12 نظيفة هنا قبل أن تحاول العقلة.": "Hold 3 × 12 clean here before you try the pull-up.",
-"العقلة بالنزول البطيء": "Slow-lowering pull-up",
-"الذقن فوق العقلة": "Chin over the bar",
-"تعليق كامل": "Full hang",
-"ترتفع إلى الأعلى بقفزة أو بكرسي، ثم تنزل ببطء. ينمّي القوة اللازمة للعقلة الكاملة.": "You get to the top with a jump or a chair, then lower slowly. It builds the strength you need for the full pull-up.",
-"قف على كرسي أمام العقلة وأمسكها بعرض الكتفين، والذقن فوقها.": "Stand on a chair under the bar and grab it shoulder-width apart, chin above it.",
-"ارفع قدميك عن الكرسي وانزل ببطء 4 إلى 5 ثوانٍ.": "Lift your feet off the chair and lower slowly over 4 to 5 seconds.",
-"توقف عند التعليق الكامل ثم عُد إلى الكرسي.": "Pause at the full hang, then return to the chair.",
-"كرر دون أن تنهار في آخر النزول.": "Repeat without collapsing at the bottom of the lowering.",
-"النزول بسرعة في أول الحركة.": "Dropping fast at the start of the move.",
-"رفع الكتفين نحو الأذنين عند التعليق.": "Shrugging the shoulders toward the ears at the hang.",
-"تأرجح الجسم.": "Swinging the body.",
-"شهيق قبل النزول واحبس قليلاً ثم زفير في النهاية.": "Breathe in before lowering, hold briefly, then breathe out at the end.",
-"عدد التكرارات هنا 3 إلى 5 فقط. الجودة أهم من العدد.": "Only 3 to 5 reps here. Quality matters more than the number.",
-"أقوى تمرين لعضلات الظهر والذراع بوزن الجسم.": "The strongest bodyweight exercise for the back and arms.",
-"علّق نفسك بقبضة أمامية بعرض أوسع قليلاً من الكتفين.": "Hang from the bar with an overhand grip, slightly wider than your shoulders.",
-"اسحب لوحي الكتف لأسفل ثم اسحب المرفقين نحو أضلاعك.": "Pull your shoulder blades down, then pull your elbows toward your ribs.",
-"اصعد حتى يتجاوز ذقنك العقلة دون مدّ الرقبة.": "Rise until your chin clears the bar without reaching your neck forward.",
-"انزل ببطء ثلاث ثوانٍ حتى التعليق الكامل.": "Lower slowly over three seconds to a full hang.",
-"الارتجاج والتأرجح بالساقين.": "Kipping and swinging with the legs.",
-"نصف تكرار لا ينزل إلى فرد الذراعين.": "Half reps that do not go down to straight arms.",
-"رفع الذقن للأمام للوصول للعقلة.": "Pushing the chin forward to reach the bar.",
-"زفير في الصعود، شهيق في النزول.": "Breathe out as you rise, breathe in as you lower.",
-"لا تستطيع العقلة بعد؟ تدرّج: سحب أسترالي بقدمين مرتفعتين ثم النزول البطيء.": "Can't do a pull-up yet? Progress through feet-elevated Australian rows, then the slow lowering.",
-"راحتا اليدين نحوك فيعمل البايسبس أكثر ويصبح الصعود أسهل قليلاً من العقلة العادية.": "With your palms facing you, your biceps work harder and the climb is a little easier than the regular pull-up.",
-"امسك العقلة وراحتاك نحوك بعرض الكتفين.": "Grab the bar with your palms facing you, shoulder-width apart.",
-"ابدأ بسحب لوحي الكتف لأسفل.": "Start by pulling your shoulder blades down.",
-"اصعد حتى يتجاوز ذقنك العقلة والمرفقان قرب الجسم.": "Rise until your chin clears the bar, with your elbows close to your body.",
-"التأرجح والزخم.": "Swinging and momentum.",
-"نزول قصير لا يفرد الذراعين.": "A short lowering that does not straighten the arms.",
-"شدّ الكتفين نحو الأذنين.": "Pulling the shoulders up toward the ears.",
-"قد تكون أسهل من العقلة العادية. استعملها لبناء أول عقلة نظيفة.": "It may be easier than the regular pull-up. Use it to build your first clean pull-up.",
-"سكوات الكرسي": "Chair squat",
-"وقوف": "Standing",
-"لمس الكرسي بالأرداف": "Glutes touch the chair",
-"الكرسي يعلّمك حدّ النزول الصحيح ويعطيك ثقة. حركة آمنة لمن يبدأ.": "The chair teaches you the right depth and gives you confidence. A safe move for beginners.",
-"قف أمام كرسي ثابت والقدمان بعرض الكتفين.": "Stand in front of a stable chair, feet shoulder-width apart.",
-"ادفع الورك للخلف وكأنك تجلس، والذراعان للأمام.": "Push your hips back as if sitting down, arms forward.",
-"المس الكرسي بأردافك دون أن ترتخي عليه.": "Touch the chair with your glutes without relaxing onto it.",
-"ادفع الأرض بكعبيك وقم.": "Push the floor away through your heels and stand up.",
-"الجلوس بقوة على الكرسي.": "Dropping onto the chair hard.",
-"انهيار الركبتين للداخل.": "Letting the knees cave inward.",
-"ارتفاع الكعبين عن الأرض.": "Lifting the heels off the floor.",
-"شهيق وأنت تنزل، زفير وأنت تقوم.": "Breathe in as you lower, breathe out as you stand.",
-"اختر كرسياً أعلى لو احتجت. كلما خفضته صارت الحركة أصعب.": "Pick a higher chair if you need to. The lower the chair, the harder the move.",
-"الفخذان موازيان للأرض": "Thighs parallel to the floor",
-"الحركة الأساسية للأرجل. تقوّي الفخذ والأرداف وتحسّن حركة الورك والركبة.": "The basic leg move. It strengthens the thighs and glutes and improves hip and knee movement.",
-"قف بقدمين بعرض الكتفين وأصابع القدم للخارج قليلاً.": "Stand with your feet shoulder-width apart and your toes turned out slightly.",
-"ادفع الورك للخلف واثنِ الركبتين بنفس الوقت.": "Push your hips back and bend your knees at the same time.",
-"انزل حتى يوازي فخذاك الأرض والركبتان باتجاه أصابع القدم.": "Lower until your thighs are parallel to the floor and your knees track over your toes.",
-"ادفع الأرض بكامل القدم وعد واقفاً.": "Push the floor away with your whole foot and stand back up.",
-"رفع الكعبين.": "Lifting the heels.",
-"انحناء الظهر للأمام أكثر من اللازم.": "Leaning the back forward more than needed.",
-"شهيق للنزول، زفير مع الصعود.": "Breathe in to lower, breathe out as you rise.",
-"لا تقدر على النزول الكامل؟ ابدأ بسكوات الكرسي ثم اخفض الارتفاع تدريجياً.": "Can't go all the way down? Start with chair squats, then lower the height gradually.",
-"وقوف بخطوة": "Standing with a step",
-"الركبة الخلفية قرب الأرض": "Back knee near the floor",
-"تمرين برجل واحدة في كل مرة. يبني التوازن ويكشف الفرق بين الرجلين.": "An exercise on one leg at a time. It builds balance and shows the difference between your two legs.",
-"خذ خطوة واسعة للأمام وأنت تحافظ على جذع مستقيم.": "Take a big step forward while keeping your torso upright.",
-"انزل حتى تقترب الركبة الخلفية من الأرض والركبة الأمامية فوق الكاحل.": "Lower until your back knee nears the floor and your front knee is over your ankle.",
-"ادفع بكعب الرجل الأمامية للعودة.": "Push through the heel of your front leg to return.",
-"بدّل الرجل وكرر.": "Switch legs and repeat.",
-"تقدم الركبة الأمامية كثيراً عن أصابع القدم.": "The front knee traveling far past the toes.",
-"الميل بالجذع للأمام.": "Leaning the torso forward.",
-"خطوة قصيرة جداً.": "Taking too short a step.",
-"تمسك بجدار إذا فقدت توازنك. اجعل الخطوة أوسع قليلاً حتى تثبت.": "Hold a wall if you lose your balance. Make the step a little wider until you are steady.",
-"نزول عمودي": "Vertical lowering",
-"الرجل الخلفية على كرسي فيقع معظم الحمل على الرجل الأمامية. أقوى وأصعب من اللانجز.": "The back leg is on a chair, so most of the load lands on the front leg. Stronger and harder than the lunge.",
-"ضع قدمك الخلفية على كرسي ثابت خلفك والقدم الأمامية أمامه بخطوة واسعة.": "Place your back foot on a stable chair behind you and your front foot a big step ahead of it.",
-"انزل عمودياً للأسفل حتى يقارب فخذك الأمامي الأرض.": "Lower straight down until your front thigh nears the floor.",
-"اضغط بكعب القدم الأمامية وعد للأعلى.": "Press through the heel of your front foot and rise.",
-"أنهِ العدد ثم بدّل الرجل.": "Finish the reps, then switch legs.",
-"القدم الأمامية قريبة جداً من الكرسي.": "The front foot too close to the chair.",
-"انهيار الركبة للداخل.": "Letting the knee cave inward.",
-"الاعتماد على الرجل الخلفية.": "Relying on the back leg.",
-"جرّب أولاً بدون كرسي (لانجز ثابت) ثم ارفع القدم الخلفية على كرسي منخفض.": "Try it first without a chair (a static lunge), then raise the back foot onto a low chair.",
-"الاستعداد للقفز": "Ready to jump",
-"في الهواء": "In the air",
-"تدريب للقوة الانفجارية. يرفع نبضك ويقوي عضلات الساق للقفز.": "Explosive power training. It raises your heart rate and strengthens the leg muscles for jumping.",
-"انزل في سكوات خفيف.": "Lower into a light squat.",
-"ادفع الأرض بقوة واقفز للأعلى مع مد الجسم.": "Push the floor away hard and jump up, extending your body.",
-"اهبط بهدوء على مقدمة القدم ثم الكعب مع ثني الركبتين.": "Land softly on the ball of your foot, then the heel, with bent knees.",
-"انزل مباشرة في التكرار التالي.": "Drop straight into the next rep.",
-"الهبوط على ركبتين مستقيمتين.": "Landing with straight knees.",
-"الهبوط بصوت عالٍ.": "Landing loudly.",
-"انهيار الركبتين للداخل عند الهبوط.": "Letting the knees cave inward on landing.",
-"زفير عند القفز، شهيق عند الهبوط.": "Breathe out as you jump, breathe in as you land.",
-"قبل القفز أتقن السكوات العادي. ابدأ بقفزات قصيرة وهبوط هادئ.": "Master the regular squat before jumping. Start with short jumps and quiet landings.",
-"وقوف على رجل": "Standing on one leg",
-"النزول مع الإمساك": "Lowering while holding on",
-"سكوات برجل واحدة. تمسك بعمود أو إطار باب لتأخذ مساعدة بذراعيك.": "A single-leg squat. Hold a pole or a door frame to get help from your arms.",
-"قف على رجل وارفع الأخرى للأمام وأمسك بشيء ثابت.": "Stand on one leg, lift the other in front, and hold something stable.",
-"ادفع الورك للخلف وانزل ببطء بقدر ما تستطيع.": "Push your hips back and lower slowly as far as you can.",
-"اضغط بكامل القدم على الأرض وعد للأعلى مستعيناً باليدين قدر الحاجة.": "Press your whole foot into the floor and rise, using your hands as much as needed.",
-"قلّل المساعدة مع الوقت.": "Reduce the help over time.",
-"ارتفاع الكعب عن الأرض.": "The heel lifting off the floor.",
-"سقوط الركبة للداخل.": "The knee dropping inward.",
-"النزول بسرعة.": "Lowering too fast.",
-"احرص أولاً على 12 تكراراً نظيفاً من السكوات البلغاري لكل رجل قبل هذه الحركة.": "First make sure you can do 12 clean Bulgarian split squats on each leg before this move.",
-"الورك عالٍ والذراعان ممدودتان": "Hips high, arms extended",
-"الرأس بين اليدين قرب الأرض": "Head between the hands near the floor",
-"الجسم على شكل حرف V مقلوب فيصير الدفع للأعلى شبه عمودي، فيعمل الكتف أكثر من الصدر. هو الأساس للوقوف على اليدين.": "Your body forms an inverted V, so the push goes almost straight up and the shoulders work more than the chest. It is the base for the handstand.",
-"ضع يديك على الأرض بعرض الكتفين وارفع الورك عالياً ليصير جسمك حرف V مقلوباً.": "Place your hands on the floor shoulder-width apart and lift your hips high so your body forms an inverted V.",
-"قرّب قدميك من يديك قدر ما تستطيع والساقان مستقيمتان تقريباً.": "Bring your feet as close to your hands as you can, with your legs nearly straight.",
-"اثنِ المرفقين وأنزل رأسك نحو الأرض بين يديك.": "Bend your elbows and lower your head toward the floor between your hands.",
-"ادفع الأرض حتى تفرد الذراعين وعُد إلى شكل V.": "Push the floor away until your arms are straight and return to the V shape.",
-"ترك الورك ينزل فتتحول الحركة إلى ضغط عادي.": "Letting the hips drop, which turns the move into a regular push-up.",
-"تقوّس الظهر بدل تحريك الكتفين.": "Arching the back instead of moving the shoulders.",
-"النزول السريع على الرأس. انزل بتحكم وتوقف قبل الأرض بقليل.": "Dropping fast onto the head. Lower with control and stop just before the floor.",
-"إن كان نزول الرأس صعباً فانزل نصف المدى فقط وزد تدريجياً. ارفع الورك لأعلى ما يمكن في كل تكرار.": "If lowering your head is hard, go only halfway down and increase gradually. Lift your hips as high as possible on every rep.",
-"القدمان على كرسي والورك عالٍ": "Feet on a chair, hips high",
-"رفع القدمين يقرّب جسمك من الوضع العمودي، فيزيد الحمل على الكتفين والترايسبس. هو أقرب خطوة قبل الوقوف على اليدين.": "Raising the feet brings your body closer to vertical, which increases the load on the shoulders and triceps. It is the closest step before the handstand.",
-"ضع قدميك على كرسي أو حافة ثابتة وضع يديك على الأرض بعرض الكتفين.": "Place your feet on a chair or a stable edge and your hands on the floor shoulder-width apart.",
-"ارفع الورك عالياً والساقان مستقيمتان تقريباً.": "Lift your hips high with your legs nearly straight.",
-"اثنِ المرفقين وأنزل رأسك قرب الأرض بين يديك.": "Bend your elbows and lower your head near the floor between your hands.",
-"ادفع بقوة حتى تفرد الذراعين.": "Push hard until your arms are straight.",
-"استخدام كرسي غير ثابت قد ينزلق.": "Using an unstable chair that may slide.",
-"إبعاد القدمين عن اليدين فيقل الميل ويضعف الحمل.": "Moving the feet away from the hands, which reduces the lean and weakens the load.",
-"ثني الرقبة وإنزال الذقن نحو الصدر.": "Bending the neck and dropping the chin toward the chest.",
-"ابدأ بالضغط البايك على الأرض. حين تؤدي 3 × 12 بسهولة ارفع قدميك على حافة منخفضة ثم أعلى.": "Start with the pike push-up on the floor. When you do 3 × 12 easily, raise your feet onto a low edge, then a higher one.",
-"المرفقان بزاوية قائمة": "Elbows at a right angle",
-"الترايسبس يرفع تقريباً وزن جسمك كله، مع مساهمة من الصدر السفلي والكتف الأمامي. مدخل سهل إلى الغطس.": "The triceps lift almost your whole body weight, with help from the lower chest and front shoulder. An easy way into the dip.",
-"اجلس على حافة كرسي ثابت وضع كفيك بجانب الورك وأصابعك للأمام.": "Sit on the edge of a stable chair and place your palms beside your hips with your fingers pointing forward.",
-"ارفع وركك عن الكرسي وقدماك على الأرض وركبتاك مثنيتان.": "Lift your hips off the chair with your feet on the floor and your knees bent.",
-"انزل بثني المرفقين للخلف حتى يصيرا بزاوية قائمة تقريباً والظهر قريب من الكرسي.": "Lower by bending your elbows backward until they are at about a right angle and your back is close to the chair.",
-"ادفع بكفيك حتى تفرد الذراعين.": "Push through your palms until your arms are straight.",
-"إبعاد الورك كثيراً عن الكرسي فيجهد الكتفين.": "Moving the hips too far from the chair, which strains the shoulders.",
-"فتح المرفقين للجانبين بدل تمريرهما للخلف.": "Flaring the elbows to the sides instead of passing them backward.",
-"النزول أعمق من زاوية قائمة فيجهد الكتف.": "Lowering deeper than a right angle, which strains the shoulder.",
-"استخدم كرسياً ثابتاً مسنوداً إلى الحائط. ثنيُ الركبتين أكثر يسهّل الحركة، ومدّ الساقين تدريجياً يصعّبها.": "Use a stable chair braced against a wall. Bending the knees more makes the move easier, and gradually straightening the legs makes it harder.",
-"أقوى نسخة: ترفع جسمك كله بين عمودين، فيعمل الترايسبس والصدر السفلي بكل قوتهما.": "The strongest version: you lift your whole body between two posts, so the triceps and lower chest work at full power.",
-"امسك العمودين (أو كرسيين ثابتين) وارفع جسمك بذراعين ممدودتين وقدماك مثنيتان خلفك.": "Grab the two bars (or two stable chairs) and lift your body with straight arms and your feet bent behind you.",
-"ثبّت الكتفين بعيداً عن الأذنين وانحنِ قليلاً للأمام.": "Keep your shoulders away from your ears and lean slightly forward.",
-"انزل ببطء بثني المرفقين حتى زاوية قائمة تقريباً.": "Lower slowly by bending your elbows to about a right angle.",
-"النزول أكثر من اللازم فيجهد الكتف.": "Lowering too far, which strains the shoulder.",
-"التأرجح بالقدمين لأخذ زخم.": "Swinging the feet to gain momentum.",
-"لا تستطيع 5 تكرارات؟ ارجع إلى غطس الكرسي أو انزل نصف المدى. وإن استخدمت كرسيين فتأكد من ثباتهما.": "Can't do 5 reps? Go back to the chair dip or lower only halfway. If you use two chairs, make sure they are stable.",
-"بلانك من الركبتين": "Knee plank",
-"الورك مرتفع (خطأ شائع)": "Hips high (a common mistake)",
-"خط مستقيم من الركبة إلى الكتف": "A straight line from knee to shoulder",
-"نسخة أخف من البلانك: تتعلم فيها شدّ البطن وإبقاء الجسم خطاً مستقيماً بحمل أقل على الجذع.": "A lighter version of the plank: you learn to brace your abs and keep your body in a straight line with less load on the torso.",
-"اركع على فرشة وضع ساعديك على الأرض والمرفقان تحت الكتفين مباشرة.": "Kneel on a mat and place your forearms on the floor with your elbows directly under your shoulders.",
-"اجعل الجسم خطاً مستقيماً من الركبتين إلى الرأس.": "Make your body a straight line from knees to head.",
-"اشدّ البطن كأنك تضم السرة للداخل وشدّ الأرداف.": "Brace your abs as if pulling your navel inward, and squeeze your glutes.",
-"ثبّت المدة المطلوبة وتنفس بهدوء.": "Hold for the required time and breathe calmly.",
-"رفع الورك عالياً حتى يصير شكل V.": "Lifting the hips high into a V shape.",
-"هبوط الظهر السفلي نحو الأرض.": "Letting the lower back sag toward the floor.",
-"رفع الكتفين نحو الأذنين أو إسقاط الرأس.": "Shrugging the shoulders toward the ears or dropping the head.",
-"تنفس بانتظام وأنت ثابت ولا تحبس النفس.": "Breathe steadily while holding and do not hold your breath.",
-"ابدأ بـ 15 إلى 20 ثانية. حين تثبّت 40 ثانية بشكل نظيف انتقل إلى البلانك العادي.": "Start with 15 to 20 seconds. When you can hold 40 seconds cleanly, move on to the regular plank.",
-"الورك ينخفض (خطأ شائع)": "Hips sagging (a common mistake)",
-"خط مستقيم من الكعب إلى الرأس": "A straight line from heel to head",
-"يبني ثبات الجذع: عضلات البطن والأرداف والظهر السفلي تعمل معاً لمنع الجسم من الانحناء.": "Builds core stability: the abs, glutes and lower back work together to stop your body from bending.",
-"ضع ساعديك على الأرض والمرفقان تحت الكتفين مباشرة وأصابع القدمين على الأرض.": "Place your forearms on the floor with your elbows directly under your shoulders and your toes on the floor.",
-"ارفع جسمك ليصير خطاً مستقيماً من الكعب إلى الرأس.": "Lift your body into a straight line from heels to head.",
-"اشدّ البطن والأرداف وادفع الأرض بساعديك.": "Brace your abs and glutes and push the floor away with your forearms.",
-"ثبّت المدة المطلوبة والنظر إلى الأرض.": "Hold for the required time, looking at the floor.",
-"هبوط الورك فيتقوس الظهر السفلي.": "Letting the hips drop so the lower back arches.",
-"رفع الورك عالياً.": "Raising the hips high.",
-"ترك الرأس يسقط أو رفع الذقن للأمام.": "Letting the head drop or pushing the chin forward.",
-"لا تستطيع 20 ثانية؟ ابدأ بالبلانك من الركبتين. ثبات قصير بشكل صحيح أفضل من وقت طويل بظهر هابط.": "Can't hold 20 seconds? Start with the knee plank. A short hold with good form beats a long one with a sagging back.",
-"رفع الركبتين مستلقياً": "Lying knee raise",
-"القدمان على الأرض والركبتان مثنيتان": "Feet on the floor, knees bent",
-"الركبتان فوق الورك والساقان أفقيتان": "Knees over the hips and shins horizontal",
-"خطوة تمهيدية لرفع الساقين: تعلّمك شدّ أسفل البطن وإبقاء الظهر على الأرض بحمل خفيف.": "A lead-in step to the leg raise: it teaches you to brace the lower abs and keep your back on the floor with a light load.",
-"استلقِ على ظهرك وقدماك على الأرض وركبتاك مثنيتان ويداك بجانبك.": "Lie on your back with your feet on the floor, knees bent and hands by your sides.",
-"اضغط ظهرك السفلي على الأرض واشدّ البطن.": "Press your lower back into the floor and brace your abs.",
-"ارفع قدميك حتى تصير الركبتان فوق الورك والساقان بزاوية قائمة.": "Lift your feet until your knees are over your hips and your shins are at a right angle.",
-"أنزل القدمين ببطء إلى الأرض دون ارتماء.": "Lower your feet slowly to the floor without flopping.",
-"رفع الظهر السفلي عن الأرض.": "Letting the lower back come off the floor.",
-"سحب الرقبة للأمام بالأيدي.": "Pulling the neck forward with the hands.",
-"الرفع بالزخم بدل عضلات البطن.": "Lifting with momentum instead of the abs.",
-"زفير مع الرفع، شهيق مع النزول.": "Breathe out as you lift, breathe in as you lower.",
-"ابدأ بـ 8 تكرارات بطيئة. حين تصبح 3 × 15 مريحة جرّب رفع الساقين مستقيمتين.": "Start with 8 slow reps. When 3 × 15 feels comfortable, try the leg raise with straight legs.",
-"الساقان قرب الأرض": "Legs near the floor",
-"الساقان عموديتان": "Legs vertical",
-"يقوّي أسفل البطن والعضلات التي ترفع الفخذ. الصعوبة في إبقاء الظهر ملتصقاً بالأرض أثناء النزول.": "It strengthens the lower abs and the muscles that lift the thigh. The challenge is keeping your back on the floor as you lower.",
-"استلقِ على ظهرك ويداك بجانبك أو تحت الورك.": "Lie on your back with your hands by your sides or under your hips.",
-"ثبّت ظهرك السفلي على الأرض واشدّ البطن.": "Press your lower back into the floor and brace your abs.",
-"ارفع الساقين مستقيمتين حتى تصيرا عموديتين على الأرض.": "Raise your straight legs until they are vertical to the floor.",
-"انزل ببطء ثلاث ثوانٍ دون أن تلمس الأرض أو يرتفع ظهرك.": "Lower slowly over three seconds without touching the floor or letting your back lift.",
-"تقوّس الظهر السفلي وانفصاله عن الأرض.": "Arching the lower back so it leaves the floor.",
-"استخدام الزخم لرفع الساقين.": "Using momentum to lift the legs.",
-"ثني الركبتين كثيراً.": "Bending the knees too much.",
-"إن ارتفع ظهرك عن الأرض فاثنِ ركبتيك قليلاً أو ارجع إلى رفع الركبتين. قلّل مدى النزول بدل أن تقوّس ظهرك.": "If your back lifts off the floor, bend your knees slightly or go back to the knee raise. Reduce the lowering range instead of arching your back.",
-"مستلقٍ والذراعان فوق الرأس": "Lying down with arms overhead",
-"الكتفان والساقان مرفوعة والظهر ملتصق": "Shoulders and legs raised, back pressed down",
-"وضع على شكل الموز تعتمد عليه الجمباز. يشدّ البطن بالكامل مع ضغط الظهر السفلي على الأرض.": "A banana-shaped position that gymnasts rely on. It braces the whole abdomen while pressing the lower back into the floor.",
-"استلقِ على ظهرك وذراعاك ممدودتان فوق رأسك بجانب الأذنين.": "Lie on your back with your arms extended overhead beside your ears.",
-"اضغط ظهرك السفلي على الأرض بقوة.": "Press your lower back hard into the floor.",
-"ارفع الكتفين والساقين المستقيمتين عن الأرض بضع سنتيمترات.": "Lift your shoulders and straight legs a few centimeters off the floor.",
-"ثبّت المدة المطلوبة وتنفس.": "Hold for the required time and keep breathing.",
-"انفصال الظهر السفلي عن الأرض.": "The lower back coming off the floor.",
-"ثني الركبتين أو فتح الساقين.": "Bending the knees or letting the legs spread apart.",
-"سحب الرقبة بالأيدي أو رفع الذقن.": "Pulling the neck with the hands or pushing the chin up.",
-"تنفس بهدوء ولا تحبس النفس.": "Breathe calmly and do not hold your breath.",
-"ارفع الساقين أعلى قليلاً أو اثنِ ركبتيك لتسهل الحركة. المهم أن يبقى ظهرك ملتصقاً بالأرض.": "Raise the legs slightly higher or bend your knees to make it easier. What matters is that your back stays on the floor.",
-"مستلقٍ على بطنك": "Lying on your stomach",
-"الذراعان والصدر والساقان مرفوعة": "Arms, chest and legs raised",
-"يقوّي أسفل الظهر والأرداف وخلف الكتف معاً، وهي السلسلة التي تبقيك منتصب القامة.": "It strengthens the lower back, glutes and rear shoulders together, the chain that keeps you standing tall.",
-"استلقِ على بطنك وذراعاك ممدودتان أمامك وساقاك مستقيمتان.": "Lie on your stomach with your arms extended in front and your legs straight.",
-"انظر إلى الأرض وأبقِ رقبتك في وضع محايد.": "Look at the floor and keep your neck neutral.",
-"ارفع ذراعيك وصدرك وساقيك معاً قليلاً واشدّ الأرداف.": "Lift your arms, chest and legs slightly together and squeeze your glutes.",
-"ثبّت ثانيتين ثم انزل ببطء.": "Hold for two seconds, then lower slowly.",
-"رفع الرأس وثني الرقبة للخلف.": "Lifting the head and bending the neck backward.",
-"الرفع العالي مع تقوّس شديد في أسفل الظهر.": "Lifting very high with a heavy arch in the lower back.",
-"الحركة السريعة بالزخم.": "Fast movement driven by momentum.",
-"إن شعرت بشدّ في أسفل الظهر فارفع بمدى أقل، أو ارفع الذراعين فقط ثم الساقين فقط بالتناوب.": "If you feel strain in your lower back, lift through a smaller range, or lift only the arms, then only the legs, in turns.",
-"الذراعان ممدودتان على الأرض": "Arms extended on the floor",
-"الذراعان مرفوعتان على شكل Y": "Arms raised in a Y shape",
-"يقوّي أسفل الترابيس والكتف الخلفي ولوحي الكتف. عضلات تحسّن وقفة الكتفين وتحميهما أثناء الضغط والعقلة.": "It strengthens the lower trapezius, the rear shoulders and the shoulder blades. These muscles improve your shoulder posture and protect them during push-ups and pull-ups.",
-"استلقِ على بطنك وذراعاك فوق رأسك على شكل Y وإبهاماك للأعلى.": "Lie on your stomach with your arms overhead in a Y shape and your thumbs up.",
-"ثبّت جبهتك قرب الأرض والرقبة محايدة.": "Keep your forehead near the floor and your neck neutral.",
-"ارفع الذراعين ببطء بسحب لوحي الكتف للأسفل وللخلف.": "Raise your arms slowly by pulling your shoulder blades down and back.",
-"ثبّت ثانية ثم أنزلهما بتحكم.": "Hold for a second, then lower them with control.",
-"رفع الذراعين بالزخم.": "Raising the arms with momentum.",
-"رفع الرأس أو الظهر السفلي بدل الذراعين.": "Lifting the head or the lower back instead of the arms.",
-"ابدأ بمدى صغير وبلا أي وزن. أهم ما في الحركة أن تشعر بالعمل بين لوحي الكتف لا في الرقبة.": "Start with a small range and no weight. The key is to feel the work between your shoulder blades, not in your neck.",
-"قدماك على الأرض ويداك على العقلة": "Feet on the floor, hands on the bar",
-"قدماك مرفوعتان وذراعاك ممدودتان": "Feet off the floor, arms straight",
-"أبسط تمرين لقوة القبضة ولتعويد الكتفين على حمل جسمك. هو الخطوة الأولى نحو العقلة.": "The simplest exercise for grip strength and for getting your shoulders used to carrying your body. It is the first step toward the pull-up.",
-"اصعد على كرسي أو قف أسفل العقلة وامسكها بعرض الكتفين.": "Step onto a chair or stand under the bar and grab it shoulder-width apart.",
-"ارفع قدميك عن الأرض وعلّق بذراعين مفرودتين.": "Lift your feet off the floor and hang with straight arms.",
-"ابعد كتفيك عن أذنيك قليلاً ولا تتأرجح.": "Move your shoulders slightly away from your ears and do not swing.",
-"ثبّت المدة المطلوبة ثم انزل إلى الكرسي بدل القفز.": "Hold for the required time, then step down to the chair instead of jumping.",
-"القفز من العقلة إلى الأرض.": "Jumping from the bar to the floor.",
-"إرخاء الكتفين حتى تلامس الأذنين.": "Relaxing the shoulders until they touch the ears.",
-"التأرجح بالجسم.": "Swinging the body.",
-"لا تستطيع 15 ثانية؟ اترك قدميك على الكرسي وخفف الوزن عن يديك تدريجياً. أوقف التمرين إن شعرت بألم في الكتف.": "Can't hold 15 seconds? Keep your feet on the chair and gradually take weight off your hands. Stop if you feel shoulder pain.",
-"تعليق بكتفين مرتخيتين": "Hang with relaxed shoulders",
-"الكتفان مسحوبتان للأسفل والصدر مرفوع": "Shoulders pulled down, chest lifted",
-"تعليق مع سحب لوحي الكتف للأسفل. يقوّي الظهر العريض وعضلات الكتف التي تحمي المفصل أثناء العقلة.": "A hang with the shoulder blades pulled down. It strengthens the lats and the shoulder muscles that protect the joint during the pull-up.",
-"علّق على العقلة بذراعين مفرودتين وقبضة بعرض الكتفين.": "Hang from the bar with straight arms and a shoulder-width grip.",
-"اسحب كتفيك للأسفل بعيداً عن أذنيك دون أن تثني المرفقين.": "Pull your shoulders down away from your ears without bending your elbows.",
-"ارفع صدرك قليلاً واشدّ البطن.": "Lift your chest slightly and brace your abs.",
-"ثبّت المدة المطلوبة ثم أرخِ الكتفين ببطء.": "Hold for the required time, then slowly relax your shoulders.",
-"ثني المرفقين وتحويل الحركة إلى عقلة.": "Bending the elbows and turning the move into a pull-up.",
-"ترك الكتفين مرتفعتين عند الأذنين.": "Leaving the shoulders raised near the ears.",
-"جرّبها أولاً وقدماك على الكرسي. المطلوب حركة صغيرة جداً في الكتفين لا شدّ بالذراعين.": "Try it first with your feet on the chair. The goal is a very small movement in the shoulders, not a pull with the arms.",
-"الورك على الأرض": "Hips on the floor",
-"خط مستقيم من الكتف إلى الركبة": "A straight line from shoulder to knee",
-"تمرين أساسي للأرداف وخلف الفخذ بدون أي معدات. يعلّمك رفع الورك بعضلات الأرداف لا بالظهر.": "A key exercise for the glutes and hamstrings with no equipment. It teaches you to lift your hips with your glutes, not your back.",
-"استلقِ على ظهرك وركبتاك مثنيتان وقدماك على الأرض بعرض الورك.": "Lie on your back with your knees bent and your feet hip-width apart on the floor.",
-"اضغط بكعبيك على الأرض واشدّ الأرداف.": "Press your heels into the floor and squeeze your glutes.",
-"ارفع الورك حتى يصير الجسم خطاً مستقيماً من الكتف إلى الركبة.": "Lift your hips until your body is a straight line from shoulder to knee.",
-"ثبّت ثانية ثم انزل ببطء.": "Hold for a second, then lower slowly.",
-"رفع الورك أكثر من اللازم وتقوّس الظهر السفلي.": "Lifting the hips too high and arching the lower back.",
-"الدفع بأصابع القدم بدل الكعبين.": "Pushing through the toes instead of the heels.",
-"انفتاح الركبتين للخارج أو انغلاقهما للداخل.": "Letting the knees fall outward or cave inward.",
-"زفير عند الرفع، شهيق عند النزول.": "Breathe out as you lift, breathe in as you lower.",
-"إن شعرت بالشدّ في خلف الفخذ فقط فقرّب قدميك من الورك قليلاً. ركّز على عصر الأرداف في الأعلى.": "If you feel it only in your hamstrings, bring your feet a little closer to your hips. Focus on squeezing the glutes at the top.",
-"رجل على الأرض والأخرى ممدودة": "One leg on the floor, the other extended",
-"الورك مرفوع في خط مستقيم": "Hips raised in a straight line",
-"يضاعف الحمل على رجل واحدة فتعمل الأرداف أكثر ويتدرب توازن الورك.": "It doubles the load on one leg, so the glutes work harder and hip balance is trained.",
-"استلقِ على ظهرك وقدم واحدة على الأرض والأخرى ممدودة في الهواء.": "Lie on your back with one foot on the floor and the other leg extended in the air.",
-"اضغط بكعب القدم التي على الأرض واشدّ الأرداف.": "Press through the heel of the foot on the floor and squeeze your glutes.",
-"ارفع الورك حتى يصير الجسم خطاً مستقيماً مع الساق الممدودة.": "Lift your hips until your body is a straight line with the extended leg.",
-"انزل ببطء، ثم بدّل الرجل بعد إنهاء العدد.": "Lower slowly, then switch legs after finishing the reps.",
-"ميل الورك إلى جانب واحد.": "The hips tilting to one side.",
-"الدفع بالظهر بدل الأرداف.": "Pushing with the back instead of the glutes.",
-"ابدأ بجسر الورك بالرجلين. وإن كان صعباً فاثنِ الرجل الأخرى بدل مدّها.": "Start with the two-leg hip bridge. If it is hard, bend the other leg instead of extending it.",
-"القدمان على الأرض": "Feet on the floor",
-"الكعبان مرفوعان على أطراف الأصابع": "Heels raised onto the toes",
-"يقوّي عضلة ربلة الساق التي تدفع جسمك عند المشي والجري والقفز.": "It strengthens the calf muscle that drives your body when you walk, run and jump.",
-"قف وقدماك بعرض الورك وأمسك حائطاً أو كرسياً للتوازن.": "Stand with your feet hip-width apart and hold a wall or chair for balance.",
-"ارتفع على أطراف أصابعك قدر ما تستطيع.": "Rise onto your toes as high as you can.",
-"ثبّت ثانية في الأعلى.": "Hold for a second at the top.",
-"انزل ببطء في ثلاث ثوانٍ حتى يلمس الكعبان الأرض.": "Lower slowly over three seconds until your heels touch the floor.",
-"الارتداد بدل التحكم.": "Bouncing instead of controlling the move.",
-"ميل الكاحلين للخارج.": "Letting the ankles roll outward.",
-"نصف مدى فقط دون الصعود الكامل.": "Using only half the range without rising fully.",
-"زفير عند الصعود، شهيق عند النزول.": "Breathe out as you rise, breathe in as you lower.",
-"اترك يديك على حائط أو كرسي. إن صارت سهلة جداً فجرّب رجلاً واحدة.": "Keep your hands on a wall or chair. If it becomes too easy, try one leg.",
-"رفع السمانة برجل واحدة": "Single-leg calf raise",
-"الوقوف على رجل واحدة": "Standing on one leg",
-"الكعب مرفوع على أطراف الأصابع": "Heel raised onto the toes",
-"يضاعف الحمل على السمانة ويدرّب توازن الكاحل.": "It doubles the load on the calf and trains ankle balance.",
-"قف على رجل واحدة وارفع الأخرى خلفك واسند يدك على حائط.": "Stand on one leg, lift the other behind you and rest a hand on a wall.",
-"ارتفع على أطراف أصابع الرجل الأرضية.": "Rise onto the toes of the leg on the floor.",
-"انزل ببطء ثلاث ثوانٍ ثم أكمل العدد وبدّل الرجل.": "Lower slowly over three seconds, then finish the reps and switch legs.",
-"الاتكاء على الحائط بكل الوزن.": "Leaning on the wall with your full weight.",
-"ميل الكاحل للخارج.": "Letting the ankle roll outward.",
-"ابدأ برفع السمانة بالرجلين. حين تصل إلى 3 × 20 بسهولة جرّب رجلاً واحدة.": "Start with the two-leg calf raise. When 3 × 20 feels easy, try one leg.",
-"ركبة واحدة نحو الصدر": "One knee toward the chest",
-"بدّل الرجلين": "Switch legs",
-"كارديو وبطن معاً: تحمل وزنك على يديك وتبدّل الركبتين نحو الصدر، فيعمل البطن وأمام الفخذ والكتفان.": "Cardio and abs together: you hold your weight on your hands and alternate knees toward your chest, working the abs, the front of the thighs and the shoulders.",
-"ابدأ من وضع الضغط واليدان تحت الكتفين والجسم خط مستقيم.": "Start in a push-up position with your hands under your shoulders and your body in a straight line.",
-"اسحب ركبة نحو صدرك بسرعة مع إبقاء الورك منخفضاً.": "Drive one knee toward your chest quickly while keeping your hips low.",
-"بدّل الرجلين بإيقاع ثابت: كل خطوة تُحسب تكراراً.": "Switch legs at a steady rhythm: every step counts as a rep.",
-"أبقِ الكتفين فوق اليدين والبطن مشدوداً.": "Keep your shoulders over your hands and your abs braced.",
-"القفز بالجسم كله بدل شدّ البطن.": "Bouncing the whole body instead of bracing the abs.",
-"ترك الكتفين تتراجعان خلف اليدين.": "Letting the shoulders drift back behind the hands.",
-"تنفس بإيقاع منتظم مع الحركة ولا تحبس النفس.": "Breathe in a steady rhythm with the movement and do not hold your breath.",
-"ابدأ ببطء وبخطوات صغيرة، أو ضع يديك على حافة مرتفعة (كرسي ثابت) لتخفيف الحمل.": "Start slowly with small steps, or put your hands on a raised edge (a stable chair) to lighten the load.",
-"وضع الضغط": "Push-up position",
-"تمرين شامل: ينتقل جسمك بين الوقوف والأرض فيعمل الأرجل والصدر والكتف والبطن ويرفع نبض القلب.": "A full-body exercise: your body moves between standing and the floor, working the legs, chest, shoulders and abs and raising your heart rate.",
-"قف وقدماك بعرض الكتفين.": "Stand with your feet shoulder-width apart.",
-"اثنِ ركبتيك وضع يديك على الأرض أمامك.": "Bend your knees and place your hands on the floor in front of you.",
-"ارجع بقدميك خطوة للخلف إلى وضع الضغط، قدماً ثم الأخرى.": "Step your feet back into a push-up position, one foot and then the other.",
-"عُد بقدميك للأمام ثم قف مع شدّ الأرداف.": "Bring your feet forward, then stand up squeezing your glutes.",
-"هبوط الورك في وضع الضغط.": "Letting the hips sag in the push-up position.",
-"استدارة الظهر عند الوقوف.": "Rounding the back when standing.",
-"السرعة الزائدة على حساب الشكل.": "Going too fast at the cost of form.",
-"زفير عند الوقوف، شهيق عند النزول.": "Breathe out as you stand, breathe in as you lower.",
-"اذهب ببطء وبدّل القدمين خطوة خطوة. انتقل إلى البيربي الكامل حين تنهي 3 × 10 بسهولة.": "Go slowly and switch your feet step by step. Move on to the full burpee when you finish 3 × 10 easily.",
-"وضع الضغط والصدر قرب الأرض": "Push-up position with the chest near the floor",
-"قفزة للأعلى": "Jump up",
-"النسخة الكاملة: نزول ثم ضغط ثم قفزة. تدمج القوة والكارديو في حركة واحدة.": "The full version: drop down, push-up, then jump. It combines strength and cardio in one move.",
-"قف ثم انزل حتى تلمس يداك الأرض.": "Stand, then lower until your hands touch the floor.",
-"ارمِ قدميك للخلف إلى وضع الضغط وانزل بصدرك قرب الأرض.": "Throw your feet back into a push-up position and lower your chest near the floor.",
-"ادفع الأرض وارجع بقدميك نحو يديك.": "Push the floor away and bring your feet back toward your hands.",
-"اقفز للأعلى بخفة مع رفع الذراعين واهبط بركبتين مثنيتين.": "Jump up lightly with your arms raised and land with bent knees.",
-"الهبوط بساقين مستقيمتين وصلبتين.": "Landing with stiff, straight legs.",
-"ترك الورك يهبط أثناء الضغط.": "Letting the hips sag during the push-up.",
-"القفز دون شدّ الجذع فيتقوس الظهر.": "Jumping without bracing the torso so the back arches.",
-"زفير عند القفز، شهيق عند النزول.": "Breathe out as you jump, breathe in as you lower.",
-"إن لم تنهِ 8 تكرارات نظيفة فاستخدم البيربي بدون قفز. اجعل الهبوط ناعماً دائماً.": "If you can't finish 8 clean reps, use the no-jump burpee. Always keep the landing soft.",
-"الدفع": "Push",
-"السحب": "Pull",
-"ظهر · بايسبس": "Back · Biceps",
-"السكوات": "Squats",
-"أرجل · أرداف": "Legs · Glutes",
-"الدفع العمودي": "Vertical push",
-"كتف · ترايسبس": "Shoulders · Triceps",
-"الغطس": "Dips",
-"ترايسبس · صدر": "Triceps · Chest",
-"البلانك": "Plank",
-"بطن · ثبات الجذع": "Abs · Core stability",
-"البطن": "Abs",
-"بطن · أسفل البطن": "Abs · Lower abs",
-"الظهر على الأرض": "Back on the floor",
-"أسفل الظهر · كتف خلفي": "Lower back · Rear shoulders",
-"التعليق": "Hangs",
-"قبضة · كتف": "Grip · Shoulders",
-"الجسر": "Bridge",
-"أرداف · خلفي الفخذ": "Glutes · Hamstrings",
-"السمانة": "Calves",
-"ربلة الساق": "Calf muscle",
-"الجسم كامل": "Full body",
-"قوة وتحمل": "Strength and endurance",
-"الكتف الأمامي": "Front shoulder",
-"يرفع الذراع للأمام ويشارك في كل ضغط وتمرين فوق الرأس.": "Raises the arm forward and helps in every push and overhead exercise.",
-"الكتف الخلفي": "Rear shoulder",
-"يسحب الذراع للخلف ويحمي مفصل الكتف.": "Pulls the arm backward and protects the shoulder joint.",
-"الصدر": "Chest",
-"يدفع الذراعين للأمام ويضمهما نحو منتصف الجسم. يعمل في كل أنواع الضغط.": "Pushes the arms forward and brings them toward the midline. It works in every kind of push-up.",
-"العضلة المنشارية": "Serratus anterior",
-"تثبّت لوح الكتف على القفص الصدري وتساعد في الدفع.": "Holds the shoulder blade against the rib cage and helps in pushing.",
-"عضلات البطن": "Abdominals",
-"تثبّت الجذع وتمنع انحناء الظهر في البلانك والضغط.": "Stabilize the torso and prevent the back from bending in the plank and push-up.",
-"جانب البطن": "Obliques",
-"تدير الجذع وتثبّته من الجانبين.": "Rotate the torso and stabilize it from the sides.",
-"البايسبس": "Biceps",
-"يثني المرفق ويشارك في السحب والعقلة.": "Bends the elbow and helps in pulling and the pull-up.",
-"الترايسبس": "Triceps",
-"يفرد المرفق. هو المحرّك الأول لفرد الذراع في الضغط والغطس.": "Straightens the elbow. It is the prime mover for extending the arm in push-ups and dips.",
-"الساعد": "Forearm",
-"يقوّي القبضة، ويعمل بقوة في التعليق والعقلة.": "Strengthens the grip and works hard in hangs and pull-ups.",
-"الترابيس": "Trapezius",
-"يحرك لوحي الكتف ويرفعهما ويضمهما.": "Moves the shoulder blades, lifting them and squeezing them together.",
-"ما بين لوحي الكتف": "Between the shoulder blades",
-"تضم لوحي الكتف معاً. أساسية في كل سحب.": "Squeezes the shoulder blades together. Essential in every pull.",
-"الظهر العريض": "Latissimus dorsi",
-"يسحب الذراع للأسفل وللخلف. هو العضلة الأولى في العقلة والسحب.": "Pulls the arm down and back. It is the main muscle in the pull-up and pulling.",
-"أسفل الظهر": "Lower back",
-"تحافظ على استقامة العمود الفقري في السكوات والسحب.": "Keeps the spine straight in squats and pulling.",
-"الأرداف": "Glutes",
-"تمد الورك وتدفعك للأعلى في السكوات واللانجز.": "Extend the hip and drive you upward in squats and lunges.",
-"الفخذ الأمامي": "Front thigh",
-"تفرد الركبة. هي المحرك الأساسي للسكوات.": "Straightens the knee. It is the main driver of squats.",
-"الفخذ الداخلي": "Inner thigh",
-"تضم الساقين وتثبّت الركبة في السكوات.": "Brings the legs together and stabilizes the knee in squats.",
-"الفخذ الخلفي": "Back thigh",
-"تثني الركبة وتشارك الأرداف في مد الورك.": "Bends the knee and helps the glutes extend the hip.",
-"ترفع الكعب وتثبّت القدم والكاحل.": "Lifts the heel and stabilizes the foot and ankle.",
-"الصوت": "Sound",
-"موسيقى التمرين": "Workout music",
-"تعمل أثناء التمرين وتهدأ وقت الراحة.": "Plays during your workout and softens during rest.",
-"مستوى الصوت": "Volume",
-"أصوات التنبيه": "Alert sounds",
-"صفارة قصيرة عند نهاية الراحة والمجموعة.": "A short beep when a rest or a set ends.",
-"تجربة الموسيقى": "Try the music",
-"إيقاف التجربة": "Stop preview",
-"خفض الصوت": "Volume down",
-"رفع الصوت": "Volume up",
-"كتم الموسيقى": "Mute music",
-"تشغيل الموسيقى": "Turn music on",
-"الخطة": "Plan",
-"الجسم": "Body",
-"التقدم": "Progress",
-"التنقل": "Navigation",
-"الجسم من الأمام": "Body, front view",
-"الجسم من الخلف": "Body, back view",
-"الخطة تبدأ من أول يوم تمرين لك، وأيام الراحة تُحسب بعده. ولو فاتك تمرين ينتظرك.": "Your plan starts on your first workout day, and rest days are counted from there. A missed workout waits for you.",
-"سياسة الخصوصية": "Privacy policy",
-"التطبيق لا يجمع أي بيانات شخصية ولا يرسلها لأي جهة.": "The app does not collect any personal data or send it anywhere.",
-"سجل تمارينك وإعداداتك محفوظة على جهازك فقط، وقد ينسخها أندرويد احتياطياً في حسابك حسب إعدادات هاتفك.": "Your workout log and settings are stored only on your device. Android may include them in your account backup, depending on your phone settings.",
-"لا توجد حسابات ولا إعلانات ولا أدوات تتبع. تقدر تمسح بياناتك من «مسح كل البيانات» أو بحذف التطبيق.": "There are no accounts, ads or trackers. You can erase your data with “Clear all data” or by uninstalling the app.",
-"للأسئلة:": "Questions:",
-"ضيف التطبيق لشاشتك": "Add the app to your screen",
-"تطبيق أندرويد جاهز": "The Android app is ready",
-"يفتح من أيقونة زي أي تطبيق.": "Opens from an icon like any app.",
-"مجاني، وحجمه حوالي 4 ميجا.": "Free, about 4 MB.",
-"الطريقة": "How",
-"نزّله": "Get it",
-"افتح هذه الصفحة في متصفح Safari.": "Open this page in Safari.",
-"اضغط زر المشاركة.": "Tap the Share button.",
-"اختر «إضافة إلى الشاشة الرئيسية».": "Choose “Add to Home Screen”.",
-"اضغط «تحميل التطبيق» وانتظر حتى ينتهي.": "Tap “Download the app” and wait for it to finish.",
-"افتح الملف من الإشعار أو من «التنزيلات».": "Open the file from the notification or from “Downloads”.",
-"لو طلب أندرويد الإذن، فعّل «السماح من هذا المصدر» ثم اضغط «تثبيت».": "If Android asks, turn on “Allow from this source”, then tap “Install”.",
-"على الآيفون": "On iPhone",
-"تحميل تطبيق أندرويد": "Download the Android app",
-"يعمل على أندرويد 7 أو أحدث. التطبيق ليس على جوجل بلاي بعد، لذلك يسألك الهاتف قبل التثبيت.": "Needs Android 7 or newer. The app is not on Google Play yet, so your phone asks before installing.",
-"تحميل التطبيق": "Download the app",
-"كود تقدمك": "Your progress code",
-"انسخ الكود ثم الصقه في المكان الجديد من «استرجاع تقدمي».": "Copy the code, then paste it in the new place under “Restore my progress”.",
-"نسخ الكود": "Copy code",
-"تم النسخ.": "Copied.",
-"اضغط مطولاً على الكود وانسخه.": "Press and hold the code to copy it.",
-"استرجاع تقدمي": "Restore my progress",
-"الصق كود التقدم هنا.": "Paste your progress code here.",
-"استرجاع": "Restore",
-"الكود غير صحيح أو ناقص. انسخه كاملاً وحاول مرة أخرى.": "The code is wrong or incomplete. Copy all of it and try again.",
-"وجدنا تقدماً فيه {0} تمرين. تضيفه إلى هذا الجهاز؟": "Found progress with {0} workouts. Add it to this device?",
-"أضف التقدم": "Add progress",
-"تم استرجاع تقدمك": "Progress restored",
-"جدارك الآن فيه {0} طوبة.": "Your wall now has {0} bricks.",
-"تمام": "OK",
-"الأيقونة على الشاشة الرئيسية تبدأ فارغة: انسخ كود تقدمك الآن ثم الصقه فيها.": "The Home Screen icon starts empty: copy your progress code now, then paste it there.",
-"نسخ كود تقدمي": "Copy my progress code",
-"بعد التثبيت ارجع إلى هنا لينتقل تقدمك معك:": "After installing, come back here to take your progress with you:",
-"انقل تقدمي للتطبيق": "Move my progress to the app",
-"لم يفتح التطبيق؟ انسخ الكود": "App did not open? Copy the code",
-"عندك تقدم من قبل؟ استرجعه": "Have earlier progress? Restore it",
-"نقل تقدمي": "Move my progress",
-"استرجاع بكود": "Restore with code",
-"يوم تمرين 💪": "Training day 💪",
-"طوبة جديدة مستنياك في جدارك.": "A new brick is waiting for your wall.",
-"تذكير التمرين": "Workout reminder",
-"تذكير أيام التمرين": "Training-day reminder",
-"تذكير بإشعار": "Notify me",
-"في أيام التمرين فقط، وقد يتأخر دقائق.": "Training days only; it may arrive a few minutes late.",
-"الساعة": "Time",
-"جرّب الإشعار الآن": "Test the notification",
-"الإشعارات مقفولة. فعّلها للتطبيق من إعدادات الموبايل ثم جرّب مرة أخرى.": "Notifications are off. Turn them on for the app in your phone settings, then try again.",
-"نفكرك في أيام التمرين؟": "Remind you on training days?",
-"إشعار في يوم التمرين بس.": "One notification, on training days only.",
-"فعّل": "Turn on",
-"لاحقاً": "Later",
-"تذكير أيام التمرين متاح في تطبيق أندرويد.": "Training-day reminders are available in the Android app."
-};
+window.IWL=window.IWL||{};window.IWL.en={"غداً":"Tomorrow","{0} · المرحلة {1}":"{0} · Phase {1}","تمرين جزئي":"Partial workout","ث":"s","لكل رجل":"per leg","جدار الطوب: {0} طوبة مكتملة":"Brick wall: {0} bricks completed","شرح حركة {0}":"How to do {0}","راحة":"Rest","التمرين القادم: {0} · {1}":"Next workout: {0} · {1}","اليوم · {0}":"Today · {0}","تم تمرين اليوم":"Today's workout is done","دقيقة":"min","مجموعة":"sets","تكرار":"reps","يوم راحة":"Rest day","العضلات تتعافى في أيام الراحة، وراحتك جزء من الخطة.":"Your muscles recover on rest days, and resting is part of the plan.","مشي خفيف نحو 20 دقيقة.":"A light walk of about 20 minutes.","تمدد للكتفين والورك 10 دقائق.":"Stretch your shoulders and hips for 10 minutes.","نوم كافٍ وبروتين في وجباتك.":"Enough sleep and protein in your meals.","تمرين جارٍ · {0}":"Workout in progress · {0}","أنجزت {0} من {1} مجموعة.":"You finished {0} of {1} sets.","كمّل التمرين":"Continue workout","إلغاء":"Cancel","تمرين اليوم · {0}":"Today's workout · {0}","{0} تمارين":"{0} exercises","{0} مجموعات لكل تمرين":"{0} sets per exercise","حوالي {0} دقيقة":"About {0} min","ابدأ التمرين":"Start workout","ابدأ المستوى المتوسط":"Start the intermediate level","اكتملت الخطة":"Plan complete","أنهيت 12 أسبوعاً. جدارك قوي.":"You finished 12 weeks. Your wall is strong.","اختر الخطوة التالية. يمكنك تغيير المستوى لاحقاً من الإعدادات.":"Choose your next step. You can change your level later in Settings.","الخطوة التالية: مرحلة الإتقان بأرقام أعلى كل 4 أسابيع.":"Next step: Mastery phase, with higher targets every 4 weeks.","كمّل في مرحلة الإتقان":"Continue in Mastery phase","المرحلة {0} · {1}":"Phase {0} · {1}","من {0} طوبة":"of {0} bricks","طوبة":"bricks","سلسلة":"streak","هذا الأسبوع":"This week","الإتقان":"Mastery","أرقام أعلى من المرحلة السابقة. تتقدّم كل 4 أسابيع بلا توقف.":"Higher numbers than the previous phase. It keeps progressing every 4 weeks, with no end.","مكتملة":"Completed","المرحلة الحالية":"Current phase","قادمة":"Upcoming","الطوب {0} فما فوق · {1} مجموعات · راحة {2} ثانية":"Bricks {0}+ · {1} sets · {2} s rest","الطوب {0}–{1} · {2} مجموعات · راحة {3} ثانية":"Bricks {0}–{1} · {2} sets · {3} s rest","اليوم":"Today","المراحل":"Phases","جدول الأسبوع":"Weekly schedule","اضغط على يوم لترى تمارينه في مرحلتك الحالية. المستوى: {0}.":"Tap a day to see its exercises for your current phase. Level: {0}.","الحالي":"Current","أرقامك القياسية تظهر بعد أول تمرين.":"Your personal bests appear after your first workout.","جزئي":"partial","{0} مجموعة":"{0} sets","{0} دقيقة":"{0} min","السلسلة الحالية":"Current streak","أفضل سلسلة":"Best streak","تمارين مكتملة":"Workouts completed","مجموع التكرارات":"Total reps","السلسلة هي عدد التمارين المتتالية دون تفويت يوم تمرين. أيام الراحة لا تكسرها.":"Your streak counts consecutive workouts without missing a training day. Rest days do not break it.","آخر 8 أسابيع":"Last 8 weeks","عدد التمارين في كل أسبوع":"Workouts in each week","أرقامك القياسية":"Your personal bests","آخر التمارين":"Recent workouts","لا توجد تمارين مسجلة بعد.":"No workouts logged yet.","تحتاج: {0}":"Needs: {0}","خطة 12 أسبوعاً · 4 تمارين أسبوعياً":"12-week plan · 4 workouts a week","ابنِ جدارك طوبة بعد طوبة.":"Build your wall, brick by brick.","كل تمرين تكمله يضيف طوبة. 48 طوبة هي 12 أسبوعاً وثلاث مراحل. اختر مستواك وابدأ من اليوم.":"Every workout you finish adds a brick. 48 bricks make 12 weeks and three phases. Pick your level and start today.","ابدأ الخطة":"Start the plan","حدثت مشكلة غير متوقعة":"Something unexpected happened","لم يتم تغيير بياناتك. أعد تحميل الصفحة، وإن تكررت المشكلة يمكنك مسح البيانات والبدء من جديد.":"Your data was not changed. Reload the page. If it keeps happening, you can clear your data and start over.","إعادة التحميل":"Reload","مسح كل البيانات":"Clear all data","شرح الحركة والعضلات":"Move guide and muscles","المرحلة {0} · {1} تمارين · راحة {2} ثانية بين المجموعات":"Phase {0} · {1} exercises · {2} s rest between sets","إغلاق":"Close","أسهل":"Easier","أصعب":"Harder","المستوى {0} من {1}":"Level {0} of {1}","حركة":"Motion","البداية":"Start","النهاية":"End","ما الذي تقويه":"What it strengthens","العضلات من الأمام":"Muscles from the front","أمام":"Front","العضلات من الخلف":"Muscles from the back","خلف":"Back","أساسية":"Primary","مساندة":"Supporting","طريقة الأداء":"How to do it","أخطاء شائعة":"Common mistakes","للمبتدئين":"For beginners","مستويات هذه الحركة":"Levels of this move","لا توجد تمارين مرتبطة بها بعد. ستظهر مع إضافة بقية الحركات.":"No exercises are linked to it yet. They will appear as more moves are added.","تمارين تقويها":"Exercises that train it","من الأمام":"Front view","من الخلف":"Back view","اضغط على أي عضلة لترى اسمها ووظيفتها والتمارين التي تقويها.":"Tap any muscle to see its name, its job and the exercises that train it.","تشريح الجسم":"Body anatomy","كل العضلات":"All muscles","تعذر الحفظ في حسابك آخر مرة. بياناتك محفوظة على هذا الجهاز.":"Your last save to your account failed. Your data is safe on this device.","بياناتك محفوظة في حسابك وتظهر على أي جهاز تفتح منه هذه الصفحة.":"Your data is saved to your account and shows on any device where you open this page.","بياناتك محفوظة في هذا المتصفح فقط. مسح بيانات المتصفح يحذفها.":"Your data is saved in this browser only. Clearing browser data deletes it.","جارٍ الاتصال بحسابك لحفظ بياناتك":"Connecting to your account to save your data…","الإعدادات":"Settings","اللغة":"Language","المستوى":"Level","يتغير مستوى التمارين القادمة فقط.":"Changes the level of upcoming workouts only.","إنهاء التمرين":"End workout","المرحلة {0} · تمرين {1} من {2}":"Phase {0} · Exercise {1} of {2}","ثبّت. يُسجَّل تلقائياً عند انتهاء العدّ.":"Hold the position. It is logged automatically when the countdown ends.","إلغاء العدّ":"Cancel countdown","إنهاء وتسجيل":"Finish and log","أنقص":"Decrease","زِد":"Increase","الثواني":"Seconds","التكرارات":"Repetitions","ابدأ العدّ التنازلي":"Start countdown","خلصت المجموعة":"Set done","التمرين السابق":"Previous exercise","التمرين التالي":"Next exercise","سجّل بدون عدّ":"Log without counting","المجموعة {0} من {1} · الهدف {2}":"Set {0} of {1} · Target {2}","التالي":"Next","ابدأ الآن":"Start now","تمت إضافة طوبة إلى جدارك":"A brick was added to your wall","رجوع":"Back","إنهاء التمرين؟":"End the workout?","احفظ ما أنجزته":"Save what you did","يمكنك حفظ التمرين بعد إنجاز نصف المجموعات على الأقل.":"You can save the workout after completing at least half of the sets.","ألغِ بدون حفظ":"Discard without saving","إلغاء التمرين الجاري؟":"Cancel the workout in progress?","ما أنجزته في هذا التمرين لن يُحفظ.":"What you did in this workout will not be saved.","إلغاء التمرين":"Cancel workout","مسح كل البيانات؟":"Clear all data?","سيُحذف جدارك وكل تمارينك المسجلة ولا يمكن التراجع.":"Your wall and all your logged workouts will be deleted. This cannot be undone.","تراجع":"Go back","نعم، امسح كل شيء":"Yes, clear everything","دفع":"Push","صدر · كتف · ترايسبس":"Chest · Shoulders · Triceps","سحب":"Pull","ظهر · بايسبس · قبضة":"Back · Biceps · Grip","أرجل وبطن":"Legs and core","أرجل":"Legs","أرجل · ورك · جذع":"Legs · Hips · Core","جسم كامل":"Full body","كامل":"Full","دائرة تمارين متنوعة":"A varied circuit of exercises","الأساس":"Foundation","تثبيت الشكل الصحيح وبناء العادة.":"Lock in correct form and build the habit.","البناء":"Build","مجموعة إضافية في كل تمرين وتكرارات أكثر.":"An extra set in every exercise and more reps.","القوة":"Strength","أعلى عدد تكرارات وراحة أطول بين المجموعات.":"The most reps and longer rest between sets.","مبتدئ":"Beginner","ضغط مائل، سحب أسترالي وسكوات بوزن الجسم.":"Incline push-ups, Australian rows and bodyweight squats.","كرسي ثابت، طاولة ثقيلة، عقلة":"A sturdy chair, a heavy table, a pull-up bar","متوسط":"Intermediate","ضغط عادي، عقلة، غطس وسكوات بلغاري.":"Regular push-ups, pull-ups, dips and Bulgarian split squats.","عقلة، كرسيان ثابتان أو متوازي":"A pull-up bar, two sturdy chairs or parallel bars","ضغط مائل":"Incline push-up","يداك على حافة ثابتة أعلى من قدميك والجسم خط مستقيم. انزل حتى يقترب صدرك من الحافة.":"Hands on a stable edge higher than your feet, body in a straight line. Lower until your chest nears the edge.","ضغط من الركبتين":"Knee push-up","جسمك مستقيم من الركبة إلى الكتف. انزل ببطء ثانيتين وادفع بقوة.":"Body straight from knee to shoulder. Lower slowly for two seconds and push hard.","غطس الكرسي":"Chair dip","يداك على حافة كرسي ثابت خلف ظهرك. انزل حتى تقارب المرفقان زاوية قائمة.":"Hands on the edge of a sturdy chair behind you. Lower until your elbows reach a right angle.","ضغط بايك":"Pike push-up","الورك مرتفع على شكل حرف V مقلوب. انزل برأسك نحو الأرض بين يديك.":"Hips high in an inverted V. Lower your head toward the floor between your hands.","بلانك":"Plank","المرفقان تحت الكتفين. شد البطن والأرداف ولا تدع الظهر يهبط.":"Elbows under shoulders. Brace your abs and glutes and do not let your back sag.","سحب أسترالي":"Australian row","تحت طاولة ثقيلة وثابتة، ويداك على حافتها. اسحب صدرك نحو الحافة واضغط لوحي الكتف معاً.":"Under a heavy, stable table, hands on its edge. Pull your chest to the edge and squeeze your shoulder blades together.","سوبرمان":"Superman","استلقِ على بطنك وارفع الذراعين والساقين معاً وثبّت ثانيتين في الأعلى.":"Lie on your stomach and lift your arms and legs together, holding for two seconds at the top.","رفع الذراعين على شكل Y":"Y-raise","مستلقياً على بطنك، ارفع الذراعين فوق الرأس على شكل Y ببطء ثم أنزلهما.":"Lying on your stomach, slowly raise your arms overhead in a Y shape, then lower them.","هولو هولد":"Hollow hold","ظهرك السفلي ملتصق بالأرض. ارفع الكتفين والساقين قليلاً وثبّت.":"Lower back pressed into the floor. Lift your shoulders and legs slightly and hold.","تعليق على العقلة":"Bar hang","كتفاك بعيدان عن أذنيك. اصعد وانزل بكرسي ولا تقفز من التعليق.":"Shoulders away from your ears. Step up and down with a chair and do not jump off the hang.","سكوات بوزن الجسم":"Bodyweight squat","القدمان بعرض الكتفين. انزل حتى يوازي الفخذان الأرض والركبتان باتجاه أصابع القدم.":"Feet shoulder-width apart. Lower until your thighs are parallel to the floor, knees tracking over your toes.","لانجز بالتناوب":"Alternating lunges","خطوة واسعة للأمام ثم انزل حتى تقترب الركبة الخلفية من الأرض. العدد لكل رجل.":"Take a big step forward, then lower until your back knee nears the floor. Count each leg.","جسر الورك":"Hip bridge","اضغط بكعبيك وارفع الورك حتى يصير الجسم خطاً مستقيماً من الكتف إلى الركبة. ثبّت ثانية.":"Press through your heels and lift your hips until your body is a straight line from shoulder to knee. Hold one second.","رفع السمانة":"Calf raise","ارتفع على أطراف الأصابع ببطء ثم انزل في ثلاث ثوانٍ.":"Rise slowly onto your toes, then lower over three seconds.","رفع الساقين مستلقياً":"Lying leg raise","ظهرك ملتصق بالأرض. ارفع الساقين مستقيمتين وانزل ببطء دون أن تلمس الأرض.":"Back flat on the floor. Raise your straight legs and lower slowly without touching the floor.","بيربي بدون قفز":"No-jump burpee","من الوقوف ضع يديك على الأرض، خطوة للخلف إلى وضع الضغط، ثم عُد واقفاً.":"From standing, place your hands on the floor, step back into a push-up position, then return to standing.","يداك على حافة ثابتة أعلى من قدميك والجسم خط مستقيم.":"Hands on a stable edge higher than your feet, body in a straight line.","تسلق الجبل":"Mountain climber","من وضع الضغط اسحب الركبتين نحو الصدر بالتناوب بإيقاع ثابت. عُدّ كل خطوة.":"From a push-up position, drive your knees toward your chest in turn at a steady rhythm. Count every step.","القدمان بعرض الكتفين. انزل حتى يوازي الفخذان الأرض.":"Feet shoulder-width apart. Lower until your thighs are parallel to the floor.","المرفقان تحت الكتفين. شد البطن والأرداف.":"Elbows under shoulders. Brace your abs and glutes.","ضغط عادي":"Push-up","جسم مستقيم والمرفقان بزاوية 45° عن الجسم. انزل حتى يقترب صدرك من الأرض.":"Body straight, elbows at 45° from your body. Lower until your chest nears the floor.","ضغط ماسي":"Diamond push-up","ضع يديك تحت الصدر بحيث يلتقي الإبهامان والسبابتان على شكل ماسة.":"Place your hands under your chest so your thumbs and index fingers form a diamond.","غطس متوازي":"Parallel dip","بين كرسيين ثابتين أو على متوازي. انزل حتى زاوية قائمة ثم ادفع للأعلى.":"Between two sturdy chairs or on parallel bars. Lower to a right angle, then push up.","ضغط بايك مرتفع":"Elevated pike push-up","قدماك على كرسي والورك للأعلى. انزل برأسك نحو الأرض بين يديك.":"Feet on a chair and hips up. Lower your head toward the floor between your hands.","عقلة":"Pull-up","ابدأ من تعليق كامل واسحب حتى يتجاوز ذقنك العقلة. انزل ببطء في ثلاث ثوانٍ.":"Start from a full hang and pull until your chin clears the bar. Lower slowly over three seconds.","عقلة بقبضة عكسية":"Chin-up","راحتاك نحوك بعرض الكتفين. تركز الحركة أكثر على البايسبس.":"Palms facing you, shoulder-width apart. The movement works your biceps more.","سحب أسترالي بقدمين مرتفعتين":"Feet-elevated Australian row","قدماك على كرسي لرفع الصعوبة. اضغط لوحي الكتف معاً في أعلى الحركة.":"Feet on a chair to make it harder. Squeeze your shoulder blades together at the top.","تعليق نشط":"Active hang","كتفاك بعيدان عن أذنيك والصدر مرفوع قليلاً.":"Shoulders away from your ears and chest slightly lifted.","سكوات بلغاري":"Bulgarian split squat","قدمك الخلفية على كرسي. انزل عمودياً للأسفل. العدد لكل رجل.":"Back foot on a chair. Lower straight down. Count each leg.","سكوات قفز":"Jump squat","انزل ثم اقفز بخفة واهبط بهدوء مع ثني الركبتين.":"Lower, then jump lightly and land softly with bent knees.","سكوات بيستول بمساعدة":"Assisted pistol squat","تمسك بشيء ثابت وانزل على رجل واحدة. العدد لكل رجل.":"Hold something stable and lower on one leg. Count each leg.","جسر الورك برجل واحدة":"Single-leg hip bridge","ارفع إحدى الساقين مستقيمة واضغط بكعب الأخرى لرفع الورك. العدد لكل رجل.":"Extend one leg straight and press through the other heel to lift your hips. Count each leg.","رفع الساقين":"Leg raise","ظهرك ملتصق بالأرض. ارفع الساقين مستقيمتين وانزل ببطء.":"Back flat on the floor. Raise your straight legs and lower slowly.","بيربي":"Burpee","من وضع الضغط عُد بقدميك ثم اقفز للأعلى في نهاية كل تكرار.":"From a push-up position, bring your feet in, then jump up at the end of every rep.","جسم مستقيم. انزل حتى يقترب صدرك من الأرض.":"Body straight. Lower until your chest nears the floor.","ضغط الحائط":"Wall push-up","الذراعان ممدودتان":"Arms extended","الصدر يقترب من الحائط":"Chest nears the wall","أسهل نسخة من الضغط. تتعلم فيها وضع الجسم المستقيم وحركة الدفع بدون حمل ثقيل على الكتفين.":"The easiest push-up. You learn the straight body position and the pushing motion without heavy load on the shoulders.","قف أمام الحائط على بعد خطوة ونصف.":"Stand facing a wall, about one and a half steps away.","ضع كفيك على الحائط بمستوى الكتفين وبعرض أوسع قليلاً منهما.":"Place your palms on the wall at shoulder height, slightly wider than your shoulders.","اثنِ المرفقين وقرّب صدرك من الحائط والجسم كله خط مستقيم من الكعب إلى الرأس.":"Bend your elbows and bring your chest toward the wall, your whole body in a straight line from heels to head.","ادفع الحائط بعيداً حتى تفرد الذراعين.":"Push the wall away until your arms are straight.","ترك الورك يبرز للخلف فيتكسر خط الجسم.":"Letting the hips stick out backward, which breaks the body line.","رفع الكتفين نحو الأذنين.":"Shrugging the shoulders toward the ears.","تحريك الرأس للأمام بدل الصدر.":"Moving the head forward instead of the chest.","شهيق وأنت تنزل، زفير وأنت تدفع.":"Breathe in as you lower, breathe out as you push.","ابدأ بـ 10 تكرارات بطيئة. حين تصبح 3 مجموعات من 15 بسهولة، انتقل إلى الضغط المائل.":"Start with 10 slow reps. When 3 sets of 15 feel easy, move on to the incline push-up.","الصدر قرب الحافة":"Chest near the edge","كلما ارتفعت يداك قلّ وزن الجسم الذي تدفعه. هذا مستوى وسط بين الحائط والضغط العادي.":"The higher your hands, the less body weight you push. This is a middle level between the wall and the regular push-up.","ضع يديك على حافة ثابتة (طاولة ثقيلة أو كرسي مثبت) بعرض أوسع قليلاً من الكتفين.":"Place your hands on a stable edge (a heavy table or a fixed chair), slightly wider than your shoulders.","ارجع بقدميك حتى يصير الجسم خطاً مستقيماً من الكعب إلى الرأس.":"Step your feet back until your body is a straight line from heels to head.","اشدّ البطن والأرداف ثم انزل حتى يقترب صدرك من الحافة.":"Brace your abs and glutes, then lower until your chest nears the edge.","ادفع حتى تفرد المرفقين دون قفل عنيف.":"Push up until your elbows are straight, without locking them hard.","انحناء الظهر السفلي نحو الأرض.":"Letting the lower back sag toward the floor.","فتح المرفقين للجانبين بزاوية 90°. اجعلهما بزاوية 45° تقريباً.":"Flaring the elbows out to 90°. Keep them at about 45°.","النزول نصف نزلة فقط.":"Lowering only halfway.","شهيق للنزول، زفير مع الدفع.":"Breathe in to lower, breathe out as you push.","اختر حافة ثابتة تماماً لا تنزلق. كلما خفضت الحافة صارت الحركة أصعب.":"Pick an edge that is completely stable and will not slide. The lower the edge, the harder the move.","الصدر قرب الأرض":"Chest near the floor","ضغط حقيقي على الأرض لكن بنقطة ارتكاز عند الركبتين، فيقلّ الحمل ويبقى الجذع مشدوداً.":"A real push-up on the floor, but pivoting at the knees, so the load is lighter and the torso stays braced.","اركع على فرشة أو بطانية ويداك تحت الكتفين تقريباً.":"Kneel on a mat or blanket with your hands about under your shoulders.","ثبّت خطاً مستقيماً من الركبة إلى الكتف، والقدمان مرفوعتان خلفك.":"Hold a straight line from knee to shoulder, with your feet lifted behind you.","انزل ببطء ثانيتين حتى يقترب صدرك من الأرض.":"Lower slowly over two seconds until your chest nears the floor.","ادفع الأرض بقوة حتى تفرد المرفقين.":"Push the floor away hard until your elbows are straight.","إبقاء الورك مرتفعاً أو منخفضاً عن خط الجسم.":"Keeping the hips higher or lower than the body line.","النزول بالرأس فقط.":"Lowering with the head only.","الجلوس للخلف على الكعبين.":"Sitting back onto your heels.","هذا هو المستوى الذي تحتاجه قبل الضغط العادي. حين تصل إلى 3 × 15 بشكل نظيف جرّب الضغط العادي.":"This is the level you need before the regular push-up. When you reach 3 × 15 with clean form, try the regular push-up.","الحركة الكلاسيكية. تبني الصدر والكتف والترايسبس والجذع معاً بوزن جسمك كاملاً.":"The classic move. It builds chest, shoulders, triceps and core together using your full body weight.","ضع يديك تحت الكتفين أو أوسع منهما قليلاً وأصابع القدمين على الأرض.":"Place your hands under your shoulders or slightly wider, with your toes on the floor.","اشدّ البطن والأرداف ليصير الجسم خطاً مستقيماً.":"Brace your abs and glutes so your body is a straight line.","انزل حتى يقترب صدرك من الأرض والمرفقان بزاوية 45° عن الجسم.":"Lower until your chest nears the floor, with your elbows at 45° from your body.","ادفع الأرض حتى تفرد الذراعين.":"Push the floor away until your arms are straight.","هبوط الورك أو ارتفاعه عن خط الجسم.":"Letting the hips sag or rise above the body line.","فتح المرفقين على شكل حرف T.":"Flaring the elbows into a T shape.","ثني الرقبة ورفع الذقن للأمام.":"Bending the neck and pushing the chin forward.","لا تستطيع 5 تكرارات نظيفة؟ ارجع للضغط من الركبتين أو الضغط المائل ولا تتعجل.":"Can't do 5 clean reps? Go back to the knee push-up or the incline push-up and do not rush.","اليدان معاً تحت الصدر":"Hands together under the chest","الصدر يلمس اليدين تقريباً":"Chest almost touches the hands","اليدان متقاربتان تحت الصدر فيعمل الترايسبس أكثر. هو أصعب الضغط في هذه المجموعة.":"With your hands close together under your chest, your triceps work harder. It is the hardest push-up in this group.","الجسم خط مستقيم والمرفقان قريبان من الأضلاع.":"Body in a straight line, elbows close to your ribs.","انزل حتى يقترب صدرك من يديك.":"Lower until your chest nears your hands.","ادفع حتى تفرد المرفقين.":"Push up until your elbows are straight.","ترك المرفقين يتفتحان للجانبين.":"Letting the elbows flare out to the sides.","انحناء الظهر السفلي.":"Sagging in the lower back.","ألم في الرسغ: افتح اليدين قليلاً أو ارجع للضغط العادي.":"Wrist pain: spread your hands a little or go back to the regular push-up.","إن شعرت بألم في الرسغ أو المرفق فباعد يديك قليلاً. الماسة الكاملة تحتاج وقتاً.":"If you feel pain in your wrist or elbow, move your hands slightly apart. A full diamond takes time.","سحب أسترالي عالٍ":"High Australian row","الصدر عند العقلة":"Chest at the bar","الجسم شبه واقف فيكون الحمل خفيفاً. هنا تتعلم حركة السحب بضم لوحي الكتف.":"Your body is almost upright, so the load is light. Here you learn the pulling motion by squeezing your shoulder blades.","امسك عقلة أو قضيباً ثابتاً مرتفعاً عن الصدر ويداك بعرض الكتفين.":"Grab a stable bar or rail above chest height, hands shoulder-width apart.","ابعد قدميك للأمام قليلاً وأنت مائل للخلف، والجسم خط مستقيم.":"Walk your feet forward a little and lean back, your body in a straight line.","اسحب صدرك نحو القضيب وضُمّ لوحي الكتف معاً.":"Pull your chest toward the bar and squeeze your shoulder blades together.","انزل ببطء حتى تفرد الذراعين.":"Lower slowly until your arms are straight.","ترك الورك يهبط.":"Letting the hips sag.","السحب بالذراعين فقط. ابدأ الحركة بضم لوحي الكتف.":"Pulling with the arms only. Start the movement by squeezing the shoulder blades.","زفير مع السحب، شهيق مع النزول.":"Breathe out as you pull, breathe in as you lower.","كلما قرّبت قدميك من القضيب صارت الحركة أسهل. استخدم قضيباً ثابتاً تماماً.":"The closer your feet are to the bar, the easier the move. Use a completely stable bar.","الصدر عند الحافة":"Chest at the edge","سحب أفقي بوزن الجسم. الأساس الذي تبني عليه العقلة.":"A horizontal bodyweight pull. The foundation you build the pull-up on.","استلقِ تحت طاولة ثقيلة أو قضيب منخفض وأمسك الحافة بعرض الكتفين.":"Lie under a heavy table or a low bar and grab the edge shoulder-width apart.","الكعبان على الأرض والجسم خط مستقيم من الكتف إلى الكعب.":"Heels on the floor and your body a straight line from shoulder to heel.","اسحب صدرك نحو الحافة وضُمّ لوحي الكتف في الأعلى.":"Pull your chest toward the edge and squeeze your shoulder blades together at the top.","انزل ببطء ثلاث ثوانٍ.":"Lower slowly over three seconds.","هبوط الورك نحو الأرض.":"Letting the hips drop toward the floor.","مدّ الرقبة للأمام.":"Reaching the neck forward.","استخدام الزخم بدل التحكم.":"Using momentum instead of control.","لا تستطيع 6 تكرارات؟ ارجع إلى النسخة الأعلى وقلل زاوية الميل.":"Can't do 6 reps? Go back to the higher version and reduce the angle.","رفع القدمين يجعل الجسم أفقياً فيحمل ظهرك وزناً أكبر. هذه آخر خطوة قبل العقلة.":"Raising the feet makes your body horizontal, so your back carries more weight. This is the last step before the pull-up.","ضع كعبيك على كرسي أو صندوق ثابت وأمسك الحافة بعرض الكتفين.":"Place your heels on a stable chair or box and grab the edge shoulder-width apart.","اجعل الجسم خطاً مستقيماً من الكتف إلى الكعب.":"Keep your body a straight line from shoulder to heel.","اسحب الصدر نحو الحافة وضُمّ لوحي الكتف.":"Pull your chest toward the edge and squeeze your shoulder blades together.","انزل ببطء حتى فرد الذراعين.":"Lower slowly until your arms are straight.","انحناء الظهر السفلي أو هبوطه.":"Sagging or arching the lower back.","سحب الرأس بدل الصدر.":"Pulling the head instead of the chest.","قصر الحركة وعدم فرد الذراعين.":"Cutting the range short and not straightening your arms.","اثبت على 3 × 12 نظيفة هنا قبل أن تحاول العقلة.":"Hold 3 × 12 clean here before you try the pull-up.","العقلة بالنزول البطيء":"Slow-lowering pull-up","الذقن فوق العقلة":"Chin over the bar","تعليق كامل":"Full hang","ترتفع إلى الأعلى بقفزة أو بكرسي، ثم تنزل ببطء. ينمّي القوة اللازمة للعقلة الكاملة.":"You get to the top with a jump or a chair, then lower slowly. It builds the strength you need for the full pull-up.","قف على كرسي أمام العقلة وأمسكها بعرض الكتفين، والذقن فوقها.":"Stand on a chair under the bar and grab it shoulder-width apart, chin above it.","ارفع قدميك عن الكرسي وانزل ببطء 4 إلى 5 ثوانٍ.":"Lift your feet off the chair and lower slowly over 4 to 5 seconds.","توقف عند التعليق الكامل ثم عُد إلى الكرسي.":"Pause at the full hang, then return to the chair.","كرر دون أن تنهار في آخر النزول.":"Repeat without collapsing at the bottom of the lowering.","النزول بسرعة في أول الحركة.":"Dropping fast at the start of the move.","رفع الكتفين نحو الأذنين عند التعليق.":"Shrugging the shoulders toward the ears at the hang.","تأرجح الجسم.":"Swinging the body.","شهيق قبل النزول واحبس قليلاً ثم زفير في النهاية.":"Breathe in before lowering, hold briefly, then breathe out at the end.","عدد التكرارات هنا 3 إلى 5 فقط. الجودة أهم من العدد.":"Only 3 to 5 reps here. Quality matters more than the number.","أقوى تمرين لعضلات الظهر والذراع بوزن الجسم.":"The strongest bodyweight exercise for the back and arms.","علّق نفسك بقبضة أمامية بعرض أوسع قليلاً من الكتفين.":"Hang from the bar with an overhand grip, slightly wider than your shoulders.","اسحب لوحي الكتف لأسفل ثم اسحب المرفقين نحو أضلاعك.":"Pull your shoulder blades down, then pull your elbows toward your ribs.","اصعد حتى يتجاوز ذقنك العقلة دون مدّ الرقبة.":"Rise until your chin clears the bar without reaching your neck forward.","انزل ببطء ثلاث ثوانٍ حتى التعليق الكامل.":"Lower slowly over three seconds to a full hang.","الارتجاج والتأرجح بالساقين.":"Kipping and swinging with the legs.","نصف تكرار لا ينزل إلى فرد الذراعين.":"Half reps that do not go down to straight arms.","رفع الذقن للأمام للوصول للعقلة.":"Pushing the chin forward to reach the bar.","زفير في الصعود، شهيق في النزول.":"Breathe out as you rise, breathe in as you lower.","لا تستطيع العقلة بعد؟ تدرّج: سحب أسترالي بقدمين مرتفعتين ثم النزول البطيء.":"Can't do a pull-up yet? Progress through feet-elevated Australian rows, then the slow lowering.","راحتا اليدين نحوك فيعمل البايسبس أكثر ويصبح الصعود أسهل قليلاً من العقلة العادية.":"With your palms facing you, your biceps work harder and the climb is a little easier than the regular pull-up.","امسك العقلة وراحتاك نحوك بعرض الكتفين.":"Grab the bar with your palms facing you, shoulder-width apart.","ابدأ بسحب لوحي الكتف لأسفل.":"Start by pulling your shoulder blades down.","اصعد حتى يتجاوز ذقنك العقلة والمرفقان قرب الجسم.":"Rise until your chin clears the bar, with your elbows close to your body.","التأرجح والزخم.":"Swinging and momentum.","نزول قصير لا يفرد الذراعين.":"A short lowering that does not straighten the arms.","شدّ الكتفين نحو الأذنين.":"Pulling the shoulders up toward the ears.","قد تكون أسهل من العقلة العادية. استعملها لبناء أول عقلة نظيفة.":"It may be easier than the regular pull-up. Use it to build your first clean pull-up.","سكوات الكرسي":"Chair squat","وقوف":"Standing","لمس الكرسي بالأرداف":"Glutes touch the chair","الكرسي يعلّمك حدّ النزول الصحيح ويعطيك ثقة. حركة آمنة لمن يبدأ.":"The chair teaches you the right depth and gives you confidence. A safe move for beginners.","قف أمام كرسي ثابت والقدمان بعرض الكتفين.":"Stand in front of a stable chair, feet shoulder-width apart.","ادفع الورك للخلف وكأنك تجلس، والذراعان للأمام.":"Push your hips back as if sitting down, arms forward.","المس الكرسي بأردافك دون أن ترتخي عليه.":"Touch the chair with your glutes without relaxing onto it.","ادفع الأرض بكعبيك وقم.":"Push the floor away through your heels and stand up.","الجلوس بقوة على الكرسي.":"Dropping onto the chair hard.","انهيار الركبتين للداخل.":"Letting the knees cave inward.","ارتفاع الكعبين عن الأرض.":"Lifting the heels off the floor.","شهيق وأنت تنزل، زفير وأنت تقوم.":"Breathe in as you lower, breathe out as you stand.","اختر كرسياً أعلى لو احتجت. كلما خفضته صارت الحركة أصعب.":"Pick a higher chair if you need to. The lower the chair, the harder the move.","الفخذان موازيان للأرض":"Thighs parallel to the floor","الحركة الأساسية للأرجل. تقوّي الفخذ والأرداف وتحسّن حركة الورك والركبة.":"The basic leg move. It strengthens the thighs and glutes and improves hip and knee movement.","قف بقدمين بعرض الكتفين وأصابع القدم للخارج قليلاً.":"Stand with your feet shoulder-width apart and your toes turned out slightly.","ادفع الورك للخلف واثنِ الركبتين بنفس الوقت.":"Push your hips back and bend your knees at the same time.","انزل حتى يوازي فخذاك الأرض والركبتان باتجاه أصابع القدم.":"Lower until your thighs are parallel to the floor and your knees track over your toes.","ادفع الأرض بكامل القدم وعد واقفاً.":"Push the floor away with your whole foot and stand back up.","رفع الكعبين.":"Lifting the heels.","انحناء الظهر للأمام أكثر من اللازم.":"Leaning the back forward more than needed.","شهيق للنزول، زفير مع الصعود.":"Breathe in to lower, breathe out as you rise.","لا تقدر على النزول الكامل؟ ابدأ بسكوات الكرسي ثم اخفض الارتفاع تدريجياً.":"Can't go all the way down? Start with chair squats, then lower the height gradually.","وقوف بخطوة":"Standing with a step","الركبة الخلفية قرب الأرض":"Back knee near the floor","تمرين برجل واحدة في كل مرة. يبني التوازن ويكشف الفرق بين الرجلين.":"An exercise on one leg at a time. It builds balance and shows the difference between your two legs.","خذ خطوة واسعة للأمام وأنت تحافظ على جذع مستقيم.":"Take a big step forward while keeping your torso upright.","انزل حتى تقترب الركبة الخلفية من الأرض والركبة الأمامية فوق الكاحل.":"Lower until your back knee nears the floor and your front knee is over your ankle.","ادفع بكعب الرجل الأمامية للعودة.":"Push through the heel of your front leg to return.","بدّل الرجل وكرر.":"Switch legs and repeat.","تقدم الركبة الأمامية كثيراً عن أصابع القدم.":"The front knee traveling far past the toes.","الميل بالجذع للأمام.":"Leaning the torso forward.","خطوة قصيرة جداً.":"Taking too short a step.","تمسك بجدار إذا فقدت توازنك. اجعل الخطوة أوسع قليلاً حتى تثبت.":"Hold a wall if you lose your balance. Make the step a little wider until you are steady.","نزول عمودي":"Vertical lowering","الرجل الخلفية على كرسي فيقع معظم الحمل على الرجل الأمامية. أقوى وأصعب من اللانجز.":"The back leg is on a chair, so most of the load lands on the front leg. Stronger and harder than the lunge.","ضع قدمك الخلفية على كرسي ثابت خلفك والقدم الأمامية أمامه بخطوة واسعة.":"Place your back foot on a stable chair behind you and your front foot a big step ahead of it.","انزل عمودياً للأسفل حتى يقارب فخذك الأمامي الأرض.":"Lower straight down until your front thigh nears the floor.","اضغط بكعب القدم الأمامية وعد للأعلى.":"Press through the heel of your front foot and rise.","أنهِ العدد ثم بدّل الرجل.":"Finish the reps, then switch legs.","القدم الأمامية قريبة جداً من الكرسي.":"The front foot too close to the chair.","انهيار الركبة للداخل.":"Letting the knee cave inward.","الاعتماد على الرجل الخلفية.":"Relying on the back leg.","جرّب أولاً بدون كرسي (لانجز ثابت) ثم ارفع القدم الخلفية على كرسي منخفض.":"Try it first without a chair (a static lunge), then raise the back foot onto a low chair.","الاستعداد للقفز":"Ready to jump","في الهواء":"In the air","تدريب للقوة الانفجارية. يرفع نبضك ويقوي عضلات الساق للقفز.":"Explosive power training. It raises your heart rate and strengthens the leg muscles for jumping.","انزل في سكوات خفيف.":"Lower into a light squat.","ادفع الأرض بقوة واقفز للأعلى مع مد الجسم.":"Push the floor away hard and jump up, extending your body.","اهبط بهدوء على مقدمة القدم ثم الكعب مع ثني الركبتين.":"Land softly on the ball of your foot, then the heel, with bent knees.","انزل مباشرة في التكرار التالي.":"Drop straight into the next rep.","الهبوط على ركبتين مستقيمتين.":"Landing with straight knees.","الهبوط بصوت عالٍ.":"Landing loudly.","انهيار الركبتين للداخل عند الهبوط.":"Letting the knees cave inward on landing.","زفير عند القفز، شهيق عند الهبوط.":"Breathe out as you jump, breathe in as you land.","قبل القفز أتقن السكوات العادي. ابدأ بقفزات قصيرة وهبوط هادئ.":"Master the regular squat before jumping. Start with short jumps and quiet landings.","وقوف على رجل":"Standing on one leg","النزول مع الإمساك":"Lowering while holding on","سكوات برجل واحدة. تمسك بعمود أو إطار باب لتأخذ مساعدة بذراعيك.":"A single-leg squat. Hold a pole or a door frame to get help from your arms.","قف على رجل وارفع الأخرى للأمام وأمسك بشيء ثابت.":"Stand on one leg, lift the other in front, and hold something stable.","ادفع الورك للخلف وانزل ببطء بقدر ما تستطيع.":"Push your hips back and lower slowly as far as you can.","اضغط بكامل القدم على الأرض وعد للأعلى مستعيناً باليدين قدر الحاجة.":"Press your whole foot into the floor and rise, using your hands as much as needed.","قلّل المساعدة مع الوقت.":"Reduce the help over time.","ارتفاع الكعب عن الأرض.":"The heel lifting off the floor.","سقوط الركبة للداخل.":"The knee dropping inward.","النزول بسرعة.":"Lowering too fast.","احرص أولاً على 12 تكراراً نظيفاً من السكوات البلغاري لكل رجل قبل هذه الحركة.":"First make sure you can do 12 clean Bulgarian split squats on each leg before this move.","الورك عالٍ والذراعان ممدودتان":"Hips high, arms extended","الرأس بين اليدين قرب الأرض":"Head between the hands near the floor","الجسم على شكل حرف V مقلوب فيصير الدفع للأعلى شبه عمودي، فيعمل الكتف أكثر من الصدر. هو الأساس للوقوف على اليدين.":"Your body forms an inverted V, so the push goes almost straight up and the shoulders work more than the chest. It is the base for the handstand.","ضع يديك على الأرض بعرض الكتفين وارفع الورك عالياً ليصير جسمك حرف V مقلوباً.":"Place your hands on the floor shoulder-width apart and lift your hips high so your body forms an inverted V.","قرّب قدميك من يديك قدر ما تستطيع والساقان مستقيمتان تقريباً.":"Bring your feet as close to your hands as you can, with your legs nearly straight.","اثنِ المرفقين وأنزل رأسك نحو الأرض بين يديك.":"Bend your elbows and lower your head toward the floor between your hands.","ادفع الأرض حتى تفرد الذراعين وعُد إلى شكل V.":"Push the floor away until your arms are straight and return to the V shape.","ترك الورك ينزل فتتحول الحركة إلى ضغط عادي.":"Letting the hips drop, which turns the move into a regular push-up.","تقوّس الظهر بدل تحريك الكتفين.":"Arching the back instead of moving the shoulders.","النزول السريع على الرأس. انزل بتحكم وتوقف قبل الأرض بقليل.":"Dropping fast onto the head. Lower with control and stop just before the floor.","إن كان نزول الرأس صعباً فانزل نصف المدى فقط وزد تدريجياً. ارفع الورك لأعلى ما يمكن في كل تكرار.":"If lowering your head is hard, go only halfway down and increase gradually. Lift your hips as high as possible on every rep.","القدمان على كرسي والورك عالٍ":"Feet on a chair, hips high","رفع القدمين يقرّب جسمك من الوضع العمودي، فيزيد الحمل على الكتفين والترايسبس. هو أقرب خطوة قبل الوقوف على اليدين.":"Raising the feet brings your body closer to vertical, which increases the load on the shoulders and triceps. It is the closest step before the handstand.","ضع قدميك على كرسي أو حافة ثابتة وضع يديك على الأرض بعرض الكتفين.":"Place your feet on a chair or a stable edge and your hands on the floor shoulder-width apart.","ارفع الورك عالياً والساقان مستقيمتان تقريباً.":"Lift your hips high with your legs nearly straight.","اثنِ المرفقين وأنزل رأسك قرب الأرض بين يديك.":"Bend your elbows and lower your head near the floor between your hands.","ادفع بقوة حتى تفرد الذراعين.":"Push hard until your arms are straight.","استخدام كرسي غير ثابت قد ينزلق.":"Using an unstable chair that may slide.","إبعاد القدمين عن اليدين فيقل الميل ويضعف الحمل.":"Moving the feet away from the hands, which reduces the lean and weakens the load.","ثني الرقبة وإنزال الذقن نحو الصدر.":"Bending the neck and dropping the chin toward the chest.","ابدأ بالضغط البايك على الأرض. حين تؤدي 3 × 12 بسهولة ارفع قدميك على حافة منخفضة ثم أعلى.":"Start with the pike push-up on the floor. When you do 3 × 12 easily, raise your feet onto a low edge, then a higher one.","المرفقان بزاوية قائمة":"Elbows at a right angle","الترايسبس يرفع تقريباً وزن جسمك كله، مع مساهمة من الصدر السفلي والكتف الأمامي. مدخل سهل إلى الغطس.":"The triceps lift almost your whole body weight, with help from the lower chest and front shoulder. An easy way into the dip.","اجلس على حافة كرسي ثابت وضع كفيك بجانب الورك وأصابعك للأمام.":"Sit on the edge of a stable chair and place your palms beside your hips with your fingers pointing forward.","ارفع وركك عن الكرسي وقدماك على الأرض وركبتاك مثنيتان.":"Lift your hips off the chair with your feet on the floor and your knees bent.","انزل بثني المرفقين للخلف حتى يصيرا بزاوية قائمة تقريباً والظهر قريب من الكرسي.":"Lower by bending your elbows backward until they are at about a right angle and your back is close to the chair.","ادفع بكفيك حتى تفرد الذراعين.":"Push through your palms until your arms are straight.","إبعاد الورك كثيراً عن الكرسي فيجهد الكتفين.":"Moving the hips too far from the chair, which strains the shoulders.","فتح المرفقين للجانبين بدل تمريرهما للخلف.":"Flaring the elbows to the sides instead of passing them backward.","النزول أعمق من زاوية قائمة فيجهد الكتف.":"Lowering deeper than a right angle, which strains the shoulder.","استخدم كرسياً ثابتاً مسنوداً إلى الحائط. ثنيُ الركبتين أكثر يسهّل الحركة، ومدّ الساقين تدريجياً يصعّبها.":"Use a stable chair braced against a wall. Bending the knees more makes the move easier, and gradually straightening the legs makes it harder.","أقوى نسخة: ترفع جسمك كله بين عمودين، فيعمل الترايسبس والصدر السفلي بكل قوتهما.":"The strongest version: you lift your whole body between two posts, so the triceps and lower chest work at full power.","امسك العمودين (أو كرسيين ثابتين) وارفع جسمك بذراعين ممدودتين وقدماك مثنيتان خلفك.":"Grab the two bars (or two stable chairs) and lift your body with straight arms and your feet bent behind you.","ثبّت الكتفين بعيداً عن الأذنين وانحنِ قليلاً للأمام.":"Keep your shoulders away from your ears and lean slightly forward.","انزل ببطء بثني المرفقين حتى زاوية قائمة تقريباً.":"Lower slowly by bending your elbows to about a right angle.","النزول أكثر من اللازم فيجهد الكتف.":"Lowering too far, which strains the shoulder.","التأرجح بالقدمين لأخذ زخم.":"Swinging the feet to gain momentum.","لا تستطيع 5 تكرارات؟ ارجع إلى غطس الكرسي أو انزل نصف المدى. وإن استخدمت كرسيين فتأكد من ثباتهما.":"Can't do 5 reps? Go back to the chair dip or lower only halfway. If you use two chairs, make sure they are stable.","بلانك من الركبتين":"Knee plank","الورك مرتفع (خطأ شائع)":"Hips high (a common mistake)","خط مستقيم من الركبة إلى الكتف":"A straight line from knee to shoulder","نسخة أخف من البلانك: تتعلم فيها شدّ البطن وإبقاء الجسم خطاً مستقيماً بحمل أقل على الجذع.":"A lighter version of the plank: you learn to brace your abs and keep your body in a straight line with less load on the torso.","اركع على فرشة وضع ساعديك على الأرض والمرفقان تحت الكتفين مباشرة.":"Kneel on a mat and place your forearms on the floor with your elbows directly under your shoulders.","اجعل الجسم خطاً مستقيماً من الركبتين إلى الرأس.":"Make your body a straight line from knees to head.","اشدّ البطن كأنك تضم السرة للداخل وشدّ الأرداف.":"Brace your abs as if pulling your navel inward, and squeeze your glutes.","ثبّت المدة المطلوبة وتنفس بهدوء.":"Hold for the required time and breathe calmly.","رفع الورك عالياً حتى يصير شكل V.":"Lifting the hips high into a V shape.","هبوط الظهر السفلي نحو الأرض.":"Letting the lower back sag toward the floor.","رفع الكتفين نحو الأذنين أو إسقاط الرأس.":"Shrugging the shoulders toward the ears or dropping the head.","تنفس بانتظام وأنت ثابت ولا تحبس النفس.":"Breathe steadily while holding and do not hold your breath.","ابدأ بـ 15 إلى 20 ثانية. حين تثبّت 40 ثانية بشكل نظيف انتقل إلى البلانك العادي.":"Start with 15 to 20 seconds. When you can hold 40 seconds cleanly, move on to the regular plank.","الورك ينخفض (خطأ شائع)":"Hips sagging (a common mistake)","خط مستقيم من الكعب إلى الرأس":"A straight line from heel to head","يبني ثبات الجذع: عضلات البطن والأرداف والظهر السفلي تعمل معاً لمنع الجسم من الانحناء.":"Builds core stability: the abs, glutes and lower back work together to stop your body from bending.","ضع ساعديك على الأرض والمرفقان تحت الكتفين مباشرة وأصابع القدمين على الأرض.":"Place your forearms on the floor with your elbows directly under your shoulders and your toes on the floor.","ارفع جسمك ليصير خطاً مستقيماً من الكعب إلى الرأس.":"Lift your body into a straight line from heels to head.","اشدّ البطن والأرداف وادفع الأرض بساعديك.":"Brace your abs and glutes and push the floor away with your forearms.","ثبّت المدة المطلوبة والنظر إلى الأرض.":"Hold for the required time, looking at the floor.","هبوط الورك فيتقوس الظهر السفلي.":"Letting the hips drop so the lower back arches.","رفع الورك عالياً.":"Raising the hips high.","ترك الرأس يسقط أو رفع الذقن للأمام.":"Letting the head drop or pushing the chin forward.","لا تستطيع 20 ثانية؟ ابدأ بالبلانك من الركبتين. ثبات قصير بشكل صحيح أفضل من وقت طويل بظهر هابط.":"Can't hold 20 seconds? Start with the knee plank. A short hold with good form beats a long one with a sagging back.","رفع الركبتين مستلقياً":"Lying knee raise","القدمان على الأرض والركبتان مثنيتان":"Feet on the floor, knees bent","الركبتان فوق الورك والساقان أفقيتان":"Knees over the hips and shins horizontal","خطوة تمهيدية لرفع الساقين: تعلّمك شدّ أسفل البطن وإبقاء الظهر على الأرض بحمل خفيف.":"A lead-in step to the leg raise: it teaches you to brace the lower abs and keep your back on the floor with a light load.","استلقِ على ظهرك وقدماك على الأرض وركبتاك مثنيتان ويداك بجانبك.":"Lie on your back with your feet on the floor, knees bent and hands by your sides.","اضغط ظهرك السفلي على الأرض واشدّ البطن.":"Press your lower back into the floor and brace your abs.","ارفع قدميك حتى تصير الركبتان فوق الورك والساقان بزاوية قائمة.":"Lift your feet until your knees are over your hips and your shins are at a right angle.","أنزل القدمين ببطء إلى الأرض دون ارتماء.":"Lower your feet slowly to the floor without flopping.","رفع الظهر السفلي عن الأرض.":"Letting the lower back come off the floor.","سحب الرقبة للأمام بالأيدي.":"Pulling the neck forward with the hands.","الرفع بالزخم بدل عضلات البطن.":"Lifting with momentum instead of the abs.","زفير مع الرفع، شهيق مع النزول.":"Breathe out as you lift, breathe in as you lower.","ابدأ بـ 8 تكرارات بطيئة. حين تصبح 3 × 15 مريحة جرّب رفع الساقين مستقيمتين.":"Start with 8 slow reps. When 3 × 15 feels comfortable, try the leg raise with straight legs.","الساقان قرب الأرض":"Legs near the floor","الساقان عموديتان":"Legs vertical","يقوّي أسفل البطن والعضلات التي ترفع الفخذ. الصعوبة في إبقاء الظهر ملتصقاً بالأرض أثناء النزول.":"It strengthens the lower abs and the muscles that lift the thigh. The challenge is keeping your back on the floor as you lower.","استلقِ على ظهرك ويداك بجانبك أو تحت الورك.":"Lie on your back with your hands by your sides or under your hips.","ثبّت ظهرك السفلي على الأرض واشدّ البطن.":"Press your lower back into the floor and brace your abs.","ارفع الساقين مستقيمتين حتى تصيرا عموديتين على الأرض.":"Raise your straight legs until they are vertical to the floor.","انزل ببطء ثلاث ثوانٍ دون أن تلمس الأرض أو يرتفع ظهرك.":"Lower slowly over three seconds without touching the floor or letting your back lift.","تقوّس الظهر السفلي وانفصاله عن الأرض.":"Arching the lower back so it leaves the floor.","استخدام الزخم لرفع الساقين.":"Using momentum to lift the legs.","ثني الركبتين كثيراً.":"Bending the knees too much.","إن ارتفع ظهرك عن الأرض فاثنِ ركبتيك قليلاً أو ارجع إلى رفع الركبتين. قلّل مدى النزول بدل أن تقوّس ظهرك.":"If your back lifts off the floor, bend your knees slightly or go back to the knee raise. Reduce the lowering range instead of arching your back.","مستلقٍ والذراعان فوق الرأس":"Lying down with arms overhead","الكتفان والساقان مرفوعة والظهر ملتصق":"Shoulders and legs raised, back pressed down","وضع على شكل الموز تعتمد عليه الجمباز. يشدّ البطن بالكامل مع ضغط الظهر السفلي على الأرض.":"A banana-shaped position that gymnasts rely on. It braces the whole abdomen while pressing the lower back into the floor.","استلقِ على ظهرك وذراعاك ممدودتان فوق رأسك بجانب الأذنين.":"Lie on your back with your arms extended overhead beside your ears.","اضغط ظهرك السفلي على الأرض بقوة.":"Press your lower back hard into the floor.","ارفع الكتفين والساقين المستقيمتين عن الأرض بضع سنتيمترات.":"Lift your shoulders and straight legs a few centimeters off the floor.","ثبّت المدة المطلوبة وتنفس.":"Hold for the required time and keep breathing.","انفصال الظهر السفلي عن الأرض.":"The lower back coming off the floor.","ثني الركبتين أو فتح الساقين.":"Bending the knees or letting the legs spread apart.","سحب الرقبة بالأيدي أو رفع الذقن.":"Pulling the neck with the hands or pushing the chin up.","تنفس بهدوء ولا تحبس النفس.":"Breathe calmly and do not hold your breath.","ارفع الساقين أعلى قليلاً أو اثنِ ركبتيك لتسهل الحركة. المهم أن يبقى ظهرك ملتصقاً بالأرض.":"Raise the legs slightly higher or bend your knees to make it easier. What matters is that your back stays on the floor.","مستلقٍ على بطنك":"Lying on your stomach","الذراعان والصدر والساقان مرفوعة":"Arms, chest and legs raised","يقوّي أسفل الظهر والأرداف وخلف الكتف معاً، وهي السلسلة التي تبقيك منتصب القامة.":"It strengthens the lower back, glutes and rear shoulders together, the chain that keeps you standing tall.","استلقِ على بطنك وذراعاك ممدودتان أمامك وساقاك مستقيمتان.":"Lie on your stomach with your arms extended in front and your legs straight.","انظر إلى الأرض وأبقِ رقبتك في وضع محايد.":"Look at the floor and keep your neck neutral.","ارفع ذراعيك وصدرك وساقيك معاً قليلاً واشدّ الأرداف.":"Lift your arms, chest and legs slightly together and squeeze your glutes.","ثبّت ثانيتين ثم انزل ببطء.":"Hold for two seconds, then lower slowly.","رفع الرأس وثني الرقبة للخلف.":"Lifting the head and bending the neck backward.","الرفع العالي مع تقوّس شديد في أسفل الظهر.":"Lifting very high with a heavy arch in the lower back.","الحركة السريعة بالزخم.":"Fast movement driven by momentum.","إن شعرت بشدّ في أسفل الظهر فارفع بمدى أقل، أو ارفع الذراعين فقط ثم الساقين فقط بالتناوب.":"If you feel strain in your lower back, lift through a smaller range, or lift only the arms, then only the legs, in turns.","الذراعان ممدودتان على الأرض":"Arms extended on the floor","الذراعان مرفوعتان على شكل Y":"Arms raised in a Y shape","يقوّي أسفل الترابيس والكتف الخلفي ولوحي الكتف. عضلات تحسّن وقفة الكتفين وتحميهما أثناء الضغط والعقلة.":"It strengthens the lower trapezius, the rear shoulders and the shoulder blades. These muscles improve your shoulder posture and protect them during push-ups and pull-ups.","استلقِ على بطنك وذراعاك فوق رأسك على شكل Y وإبهاماك للأعلى.":"Lie on your stomach with your arms overhead in a Y shape and your thumbs up.","ثبّت جبهتك قرب الأرض والرقبة محايدة.":"Keep your forehead near the floor and your neck neutral.","ارفع الذراعين ببطء بسحب لوحي الكتف للأسفل وللخلف.":"Raise your arms slowly by pulling your shoulder blades down and back.","ثبّت ثانية ثم أنزلهما بتحكم.":"Hold for a second, then lower them with control.","رفع الذراعين بالزخم.":"Raising the arms with momentum.","رفع الرأس أو الظهر السفلي بدل الذراعين.":"Lifting the head or the lower back instead of the arms.","ابدأ بمدى صغير وبلا أي وزن. أهم ما في الحركة أن تشعر بالعمل بين لوحي الكتف لا في الرقبة.":"Start with a small range and no weight. The key is to feel the work between your shoulder blades, not in your neck.","قدماك على الأرض ويداك على العقلة":"Feet on the floor, hands on the bar","قدماك مرفوعتان وذراعاك ممدودتان":"Feet off the floor, arms straight","أبسط تمرين لقوة القبضة ولتعويد الكتفين على حمل جسمك. هو الخطوة الأولى نحو العقلة.":"The simplest exercise for grip strength and for getting your shoulders used to carrying your body. It is the first step toward the pull-up.","اصعد على كرسي أو قف أسفل العقلة وامسكها بعرض الكتفين.":"Step onto a chair or stand under the bar and grab it shoulder-width apart.","ارفع قدميك عن الأرض وعلّق بذراعين مفرودتين.":"Lift your feet off the floor and hang with straight arms.","ابعد كتفيك عن أذنيك قليلاً ولا تتأرجح.":"Move your shoulders slightly away from your ears and do not swing.","ثبّت المدة المطلوبة ثم انزل إلى الكرسي بدل القفز.":"Hold for the required time, then step down to the chair instead of jumping.","القفز من العقلة إلى الأرض.":"Jumping from the bar to the floor.","إرخاء الكتفين حتى تلامس الأذنين.":"Relaxing the shoulders until they touch the ears.","التأرجح بالجسم.":"Swinging the body.","لا تستطيع 15 ثانية؟ اترك قدميك على الكرسي وخفف الوزن عن يديك تدريجياً. أوقف التمرين إن شعرت بألم في الكتف.":"Can't hold 15 seconds? Keep your feet on the chair and gradually take weight off your hands. Stop if you feel shoulder pain.","تعليق بكتفين مرتخيتين":"Hang with relaxed shoulders","الكتفان مسحوبتان للأسفل والصدر مرفوع":"Shoulders pulled down, chest lifted","تعليق مع سحب لوحي الكتف للأسفل. يقوّي الظهر العريض وعضلات الكتف التي تحمي المفصل أثناء العقلة.":"A hang with the shoulder blades pulled down. It strengthens the lats and the shoulder muscles that protect the joint during the pull-up.","علّق على العقلة بذراعين مفرودتين وقبضة بعرض الكتفين.":"Hang from the bar with straight arms and a shoulder-width grip.","اسحب كتفيك للأسفل بعيداً عن أذنيك دون أن تثني المرفقين.":"Pull your shoulders down away from your ears without bending your elbows.","ارفع صدرك قليلاً واشدّ البطن.":"Lift your chest slightly and brace your abs.","ثبّت المدة المطلوبة ثم أرخِ الكتفين ببطء.":"Hold for the required time, then slowly relax your shoulders.","ثني المرفقين وتحويل الحركة إلى عقلة.":"Bending the elbows and turning the move into a pull-up.","ترك الكتفين مرتفعتين عند الأذنين.":"Leaving the shoulders raised near the ears.","جرّبها أولاً وقدماك على الكرسي. المطلوب حركة صغيرة جداً في الكتفين لا شدّ بالذراعين.":"Try it first with your feet on the chair. The goal is a very small movement in the shoulders, not a pull with the arms.","الورك على الأرض":"Hips on the floor","خط مستقيم من الكتف إلى الركبة":"A straight line from shoulder to knee","تمرين أساسي للأرداف وخلف الفخذ بدون أي معدات. يعلّمك رفع الورك بعضلات الأرداف لا بالظهر.":"A key exercise for the glutes and hamstrings with no equipment. It teaches you to lift your hips with your glutes, not your back.","استلقِ على ظهرك وركبتاك مثنيتان وقدماك على الأرض بعرض الورك.":"Lie on your back with your knees bent and your feet hip-width apart on the floor.","اضغط بكعبيك على الأرض واشدّ الأرداف.":"Press your heels into the floor and squeeze your glutes.","ارفع الورك حتى يصير الجسم خطاً مستقيماً من الكتف إلى الركبة.":"Lift your hips until your body is a straight line from shoulder to knee.","ثبّت ثانية ثم انزل ببطء.":"Hold for a second, then lower slowly.","رفع الورك أكثر من اللازم وتقوّس الظهر السفلي.":"Lifting the hips too high and arching the lower back.","الدفع بأصابع القدم بدل الكعبين.":"Pushing through the toes instead of the heels.","انفتاح الركبتين للخارج أو انغلاقهما للداخل.":"Letting the knees fall outward or cave inward.","زفير عند الرفع، شهيق عند النزول.":"Breathe out as you lift, breathe in as you lower.","إن شعرت بالشدّ في خلف الفخذ فقط فقرّب قدميك من الورك قليلاً. ركّز على عصر الأرداف في الأعلى.":"If you feel it only in your hamstrings, bring your feet a little closer to your hips. Focus on squeezing the glutes at the top.","رجل على الأرض والأخرى ممدودة":"One leg on the floor, the other extended","الورك مرفوع في خط مستقيم":"Hips raised in a straight line","يضاعف الحمل على رجل واحدة فتعمل الأرداف أكثر ويتدرب توازن الورك.":"It doubles the load on one leg, so the glutes work harder and hip balance is trained.","استلقِ على ظهرك وقدم واحدة على الأرض والأخرى ممدودة في الهواء.":"Lie on your back with one foot on the floor and the other leg extended in the air.","اضغط بكعب القدم التي على الأرض واشدّ الأرداف.":"Press through the heel of the foot on the floor and squeeze your glutes.","ارفع الورك حتى يصير الجسم خطاً مستقيماً مع الساق الممدودة.":"Lift your hips until your body is a straight line with the extended leg.","انزل ببطء، ثم بدّل الرجل بعد إنهاء العدد.":"Lower slowly, then switch legs after finishing the reps.","ميل الورك إلى جانب واحد.":"The hips tilting to one side.","الدفع بالظهر بدل الأرداف.":"Pushing with the back instead of the glutes.","ابدأ بجسر الورك بالرجلين. وإن كان صعباً فاثنِ الرجل الأخرى بدل مدّها.":"Start with the two-leg hip bridge. If it is hard, bend the other leg instead of extending it.","القدمان على الأرض":"Feet on the floor","الكعبان مرفوعان على أطراف الأصابع":"Heels raised onto the toes","يقوّي عضلة ربلة الساق التي تدفع جسمك عند المشي والجري والقفز.":"It strengthens the calf muscle that drives your body when you walk, run and jump.","قف وقدماك بعرض الورك وأمسك حائطاً أو كرسياً للتوازن.":"Stand with your feet hip-width apart and hold a wall or chair for balance.","ارتفع على أطراف أصابعك قدر ما تستطيع.":"Rise onto your toes as high as you can.","ثبّت ثانية في الأعلى.":"Hold for a second at the top.","انزل ببطء في ثلاث ثوانٍ حتى يلمس الكعبان الأرض.":"Lower slowly over three seconds until your heels touch the floor.","الارتداد بدل التحكم.":"Bouncing instead of controlling the move.","ميل الكاحلين للخارج.":"Letting the ankles roll outward.","نصف مدى فقط دون الصعود الكامل.":"Using only half the range without rising fully.","زفير عند الصعود، شهيق عند النزول.":"Breathe out as you rise, breathe in as you lower.","اترك يديك على حائط أو كرسي. إن صارت سهلة جداً فجرّب رجلاً واحدة.":"Keep your hands on a wall or chair. If it becomes too easy, try one leg.","رفع السمانة برجل واحدة":"Single-leg calf raise","الوقوف على رجل واحدة":"Standing on one leg","الكعب مرفوع على أطراف الأصابع":"Heel raised onto the toes","يضاعف الحمل على السمانة ويدرّب توازن الكاحل.":"It doubles the load on the calf and trains ankle balance.","قف على رجل واحدة وارفع الأخرى خلفك واسند يدك على حائط.":"Stand on one leg, lift the other behind you and rest a hand on a wall.","ارتفع على أطراف أصابع الرجل الأرضية.":"Rise onto the toes of the leg on the floor.","انزل ببطء ثلاث ثوانٍ ثم أكمل العدد وبدّل الرجل.":"Lower slowly over three seconds, then finish the reps and switch legs.","الاتكاء على الحائط بكل الوزن.":"Leaning on the wall with your full weight.","ميل الكاحل للخارج.":"Letting the ankle roll outward.","ابدأ برفع السمانة بالرجلين. حين تصل إلى 3 × 20 بسهولة جرّب رجلاً واحدة.":"Start with the two-leg calf raise. When 3 × 20 feels easy, try one leg.","ركبة واحدة نحو الصدر":"One knee toward the chest","بدّل الرجلين":"Switch legs","كارديو وبطن معاً: تحمل وزنك على يديك وتبدّل الركبتين نحو الصدر، فيعمل البطن وأمام الفخذ والكتفان.":"Cardio and abs together: you hold your weight on your hands and alternate knees toward your chest, working the abs, the front of the thighs and the shoulders.","ابدأ من وضع الضغط واليدان تحت الكتفين والجسم خط مستقيم.":"Start in a push-up position with your hands under your shoulders and your body in a straight line.","اسحب ركبة نحو صدرك بسرعة مع إبقاء الورك منخفضاً.":"Drive one knee toward your chest quickly while keeping your hips low.","بدّل الرجلين بإيقاع ثابت: كل خطوة تُحسب تكراراً.":"Switch legs at a steady rhythm: every step counts as a rep.","أبقِ الكتفين فوق اليدين والبطن مشدوداً.":"Keep your shoulders over your hands and your abs braced.","القفز بالجسم كله بدل شدّ البطن.":"Bouncing the whole body instead of bracing the abs.","ترك الكتفين تتراجعان خلف اليدين.":"Letting the shoulders drift back behind the hands.","تنفس بإيقاع منتظم مع الحركة ولا تحبس النفس.":"Breathe in a steady rhythm with the movement and do not hold your breath.","ابدأ ببطء وبخطوات صغيرة، أو ضع يديك على حافة مرتفعة (كرسي ثابت) لتخفيف الحمل.":"Start slowly with small steps, or put your hands on a raised edge (a stable chair) to lighten the load.","وضع الضغط":"Push-up position","تمرين شامل: ينتقل جسمك بين الوقوف والأرض فيعمل الأرجل والصدر والكتف والبطن ويرفع نبض القلب.":"A full-body exercise: your body moves between standing and the floor, working the legs, chest, shoulders and abs and raising your heart rate.","قف وقدماك بعرض الكتفين.":"Stand with your feet shoulder-width apart.","اثنِ ركبتيك وضع يديك على الأرض أمامك.":"Bend your knees and place your hands on the floor in front of you.","ارجع بقدميك خطوة للخلف إلى وضع الضغط، قدماً ثم الأخرى.":"Step your feet back into a push-up position, one foot and then the other.","عُد بقدميك للأمام ثم قف مع شدّ الأرداف.":"Bring your feet forward, then stand up squeezing your glutes.","هبوط الورك في وضع الضغط.":"Letting the hips sag in the push-up position.","استدارة الظهر عند الوقوف.":"Rounding the back when standing.","السرعة الزائدة على حساب الشكل.":"Going too fast at the cost of form.","زفير عند الوقوف، شهيق عند النزول.":"Breathe out as you stand, breathe in as you lower.","اذهب ببطء وبدّل القدمين خطوة خطوة. انتقل إلى البيربي الكامل حين تنهي 3 × 10 بسهولة.":"Go slowly and switch your feet step by step. Move on to the full burpee when you finish 3 × 10 easily.","وضع الضغط والصدر قرب الأرض":"Push-up position with the chest near the floor","قفزة للأعلى":"Jump up","النسخة الكاملة: نزول ثم ضغط ثم قفزة. تدمج القوة والكارديو في حركة واحدة.":"The full version: drop down, push-up, then jump. It combines strength and cardio in one move.","قف ثم انزل حتى تلمس يداك الأرض.":"Stand, then lower until your hands touch the floor.","ارمِ قدميك للخلف إلى وضع الضغط وانزل بصدرك قرب الأرض.":"Throw your feet back into a push-up position and lower your chest near the floor.","ادفع الأرض وارجع بقدميك نحو يديك.":"Push the floor away and bring your feet back toward your hands.","اقفز للأعلى بخفة مع رفع الذراعين واهبط بركبتين مثنيتين.":"Jump up lightly with your arms raised and land with bent knees.","الهبوط بساقين مستقيمتين وصلبتين.":"Landing with stiff, straight legs.","ترك الورك يهبط أثناء الضغط.":"Letting the hips sag during the push-up.","القفز دون شدّ الجذع فيتقوس الظهر.":"Jumping without bracing the torso so the back arches.","زفير عند القفز، شهيق عند النزول.":"Breathe out as you jump, breathe in as you lower.","إن لم تنهِ 8 تكرارات نظيفة فاستخدم البيربي بدون قفز. اجعل الهبوط ناعماً دائماً.":"If you can't finish 8 clean reps, use the no-jump burpee. Always keep the landing soft.","الدفع":"Push","السحب":"Pull","ظهر · بايسبس":"Back · Biceps","السكوات":"Squats","أرجل · أرداف":"Legs · Glutes","الدفع العمودي":"Vertical push","كتف · ترايسبس":"Shoulders · Triceps","الغطس":"Dips","ترايسبس · صدر":"Triceps · Chest","البلانك":"Plank","بطن · ثبات الجذع":"Abs · Core stability","البطن":"Abs","بطن · أسفل البطن":"Abs · Lower abs","الظهر على الأرض":"Back on the floor","أسفل الظهر · كتف خلفي":"Lower back · Rear shoulders","التعليق":"Hangs","قبضة · كتف":"Grip · Shoulders","الجسر":"Bridge","أرداف · خلفي الفخذ":"Glutes · Hamstrings","السمانة":"Calves","ربلة الساق":"Calf muscle","الجسم كامل":"Full body","قوة وتحمل":"Strength and endurance","الكتف الأمامي":"Front shoulder","يرفع الذراع للأمام ويشارك في كل ضغط وتمرين فوق الرأس.":"Raises the arm forward and helps in every push and overhead exercise.","الكتف الخلفي":"Rear shoulder","يسحب الذراع للخلف ويحمي مفصل الكتف.":"Pulls the arm backward and protects the shoulder joint.","الصدر":"Chest","يدفع الذراعين للأمام ويضمهما نحو منتصف الجسم. يعمل في كل أنواع الضغط.":"Pushes the arms forward and brings them toward the midline. It works in every kind of push-up.","العضلة المنشارية":"Serratus anterior","تثبّت لوح الكتف على القفص الصدري وتساعد في الدفع.":"Holds the shoulder blade against the rib cage and helps in pushing.","عضلات البطن":"Abdominals","تثبّت الجذع وتمنع انحناء الظهر في البلانك والضغط.":"Stabilize the torso and prevent the back from bending in the plank and push-up.","جانب البطن":"Obliques","تدير الجذع وتثبّته من الجانبين.":"Rotate the torso and stabilize it from the sides.","البايسبس":"Biceps","يثني المرفق ويشارك في السحب والعقلة.":"Bends the elbow and helps in pulling and the pull-up.","الترايسبس":"Triceps","يفرد المرفق. هو المحرّك الأول لفرد الذراع في الضغط والغطس.":"Straightens the elbow. It is the prime mover for extending the arm in push-ups and dips.","الساعد":"Forearm","يقوّي القبضة، ويعمل بقوة في التعليق والعقلة.":"Strengthens the grip and works hard in hangs and pull-ups.","الترابيس":"Trapezius","يحرك لوحي الكتف ويرفعهما ويضمهما.":"Moves the shoulder blades, lifting them and squeezing them together.","ما بين لوحي الكتف":"Between the shoulder blades","تضم لوحي الكتف معاً. أساسية في كل سحب.":"Squeezes the shoulder blades together. Essential in every pull.","الظهر العريض":"Latissimus dorsi","يسحب الذراع للأسفل وللخلف. هو العضلة الأولى في العقلة والسحب.":"Pulls the arm down and back. It is the main muscle in the pull-up and pulling.","أسفل الظهر":"Lower back","تحافظ على استقامة العمود الفقري في السكوات والسحب.":"Keeps the spine straight in squats and pulling.","الأرداف":"Glutes","تمد الورك وتدفعك للأعلى في السكوات واللانجز.":"Extend the hip and drive you upward in squats and lunges.","الفخذ الأمامي":"Front thigh","تفرد الركبة. هي المحرك الأساسي للسكوات.":"Straightens the knee. It is the main driver of squats.","الفخذ الداخلي":"Inner thigh","تضم الساقين وتثبّت الركبة في السكوات.":"Brings the legs together and stabilizes the knee in squats.","الفخذ الخلفي":"Back thigh","تثني الركبة وتشارك الأرداف في مد الورك.":"Bends the knee and helps the glutes extend the hip.","ترفع الكعب وتثبّت القدم والكاحل.":"Lifts the heel and stabilizes the foot and ankle.","الصوت":"Sound","موسيقى التمرين":"Workout music","تعمل أثناء التمرين وتهدأ وقت الراحة.":"Plays during your workout and softens during rest.","مستوى الصوت":"Volume","أصوات التنبيه":"Alert sounds","صفارة قصيرة عند نهاية الراحة والمجموعة.":"A short beep when a rest or a set ends.","تجربة الموسيقى":"Try the music","إيقاف التجربة":"Stop preview","خفض الصوت":"Volume down","رفع الصوت":"Volume up","كتم الموسيقى":"Mute music","تشغيل الموسيقى":"Turn music on","الخطة":"Plan","الجسم":"Body","التقدم":"Progress","التنقل":"Navigation","الجسم من الأمام":"Body, front view","الجسم من الخلف":"Body, back view","الخطة تبدأ من أول يوم تمرين لك، وأيام الراحة تُحسب بعده. ولو فاتك تمرين ينتظرك.":"Your plan starts on your first workout day, and rest days are counted from there. A missed workout waits for you.","سياسة الخصوصية":"Privacy policy","التطبيق لا يجمع أي بيانات شخصية ولا يرسلها لأي جهة.":"The app does not collect any personal data or send it anywhere.","سجل تمارينك وإعداداتك محفوظة على جهازك فقط، وقد ينسخها أندرويد احتياطياً في حسابك حسب إعدادات هاتفك.":"Your workout log and settings are stored only on your device. Android may include them in your account backup, depending on your phone settings.","لا توجد حسابات ولا إعلانات ولا أدوات تتبع. تقدر تمسح بياناتك من «مسح كل البيانات» أو بحذف التطبيق.":"There are no accounts, ads or trackers. You can erase your data with “Clear all data” or by uninstalling the app.","للأسئلة:":"Questions:","ضيف التطبيق لشاشتك":"Add the app to your screen","تطبيق أندرويد جاهز":"The Android app is ready","يفتح من أيقونة زي أي تطبيق.":"Opens from an icon like any app.","مجاني، وحجمه حوالي 4 ميجا.":"Free, about 4 MB.","الطريقة":"How","نزّله":"Get it","افتح هذه الصفحة في متصفح Safari.":"Open this page in Safari.","اضغط زر المشاركة.":"Tap the Share button.","اختر «إضافة إلى الشاشة الرئيسية».":"Choose “Add to Home Screen”.","اضغط «تحميل التطبيق» وانتظر حتى ينتهي.":"Tap “Download the app” and wait for it to finish.","افتح الملف من الإشعار أو من «التنزيلات».":"Open the file from the notification or from “Downloads”.","لو طلب أندرويد الإذن، فعّل «السماح من هذا المصدر» ثم اضغط «تثبيت».":"If Android asks, turn on “Allow from this source”, then tap “Install”.","على الآيفون":"On iPhone","تحميل تطبيق أندرويد":"Download the Android app","يعمل على أندرويد 7 أو أحدث. التطبيق ليس على جوجل بلاي بعد، لذلك يسألك الهاتف قبل التثبيت.":"Needs Android 7 or newer. The app is not on Google Play yet, so your phone asks before installing.","تحميل التطبيق":"Download the app","كود تقدمك":"Your progress code","انسخ الكود ثم الصقه في المكان الجديد من «استرجاع تقدمي».":"Copy the code, then paste it in the new place under “Restore my progress”.","نسخ الكود":"Copy code","تم النسخ.":"Copied.","اضغط مطولاً على الكود وانسخه.":"Press and hold the code to copy it.","استرجاع تقدمي":"Restore my progress","الصق كود التقدم هنا.":"Paste your progress code here.","استرجاع":"Restore","الكود غير صحيح أو ناقص. انسخه كاملاً وحاول مرة أخرى.":"The code is wrong or incomplete. Copy all of it and try again.","وجدنا تقدماً فيه {0} تمرين. تضيفه إلى هذا الجهاز؟":"Found progress with {0} workouts. Add it to this device?","أضف التقدم":"Add progress","تم استرجاع تقدمك":"Progress restored","جدارك الآن فيه {0} طوبة.":"Your wall now has {0} bricks.","تمام":"OK","الأيقونة على الشاشة الرئيسية تبدأ فارغة: انسخ كود تقدمك الآن ثم الصقه فيها.":"The Home Screen icon starts empty: copy your progress code now, then paste it there.","نسخ كود تقدمي":"Copy my progress code","بعد التثبيت ارجع إلى هنا لينتقل تقدمك معك:":"After installing, come back here to take your progress with you:","انقل تقدمي للتطبيق":"Move my progress to the app","لم يفتح التطبيق؟ انسخ الكود":"App did not open? Copy the code","عندك تقدم من قبل؟ استرجعه":"Have earlier progress? Restore it","نقل تقدمي":"Move my progress","استرجاع بكود":"Restore with code","يوم تمرين 💪":"Training day 💪","طوبة جديدة مستنياك في جدارك.":"A new brick is waiting for your wall.","تذكير التمرين":"Workout reminder","تذكير أيام التمرين":"Training-day reminder","تذكير بإشعار":"Notify me","في أيام التمرين فقط، وقد يتأخر دقائق.":"Training days only; it may arrive a few minutes late.","الساعة":"Time","جرّب الإشعار الآن":"Test the notification","الإشعارات مقفولة. فعّلها للتطبيق من إعدادات الموبايل ثم جرّب مرة أخرى.":"Notifications are off. Turn them on for the app in your phone settings, then try again.","نفكرك في أيام التمرين؟":"Remind you on training days?","إشعار في يوم التمرين بس.":"One notification, on training days only.","فعّل":"Turn on","لاحقاً":"Later","تذكير أيام التمرين متاح في تطبيق أندرويد.":"Training-day reminders are available in the Android app.","الإشعارات":"Notifications","إعدادات التمرين":"Workout settings","المستوى: {0}":"Level: {0}","في تطبيق أندرويد":"In the Android app","أيام التمرين الساعة {0}":"Training days at {0}","متوقفة":"Off","الموسيقى والمؤثرات":"Music and sounds","مستوى الموسيقى {0}":"Music volume {0}","الموسيقى متوقفة":"Music is off","صوت الشرح (TTS)":"Voice guide (TTS)","مفعّل · السرعة: {0}":"On · speed: {0}","متوقف":"Off","كود لنقل جدارك إلى هاتف آخر":"A code to move your wall to another phone","مشاركة مع الأصدقاء":"Share with friends","بطيء":"Slow","عادي":"Normal","سريع":"Fast","شرح التمرين بالصوت":"Spoken exercise explanation","يُقرأ مرة واحدة لكل تمرين، والموسيقى تهدأ وقت الكلام.":"Read once for each exercise. The music is lowered while it speaks.","سرعة الكلام":"Speaking speed","جرّب الصوت مع الموسيقى":"Try the voice with music","هاتفك لا يحتوي على صوت قراءة لهذه اللغة.":"Your phone has no reading voice for this language.","ثبّت «خدمات التعرّف على الكلام من Google» ثم نزّل الصوت من إعدادات تحويل النص إلى كلام.":"Install “Speech Services by Google”, then download the voice in the text-to-speech settings.","تثبيت بيانات الصوت":"Install voice data","هكذا يبدو شرح التمرين. الموسيقى تهدأ الآن، وتعود واضحة بعد الكلام.":"This is how the explanation sounds. The music is quiet now and comes back when I finish.","تطبيق تمارين من غير جيم: كل تمرين طوبة في جدارك.":"A no-gym workout app: every workout is a brick in your wall.","نسخ الرابط":"Copy link","اتنسخ":"Copied","{0} مجموعات، وعدد ثواني الثبات في كل مجموعة {1}.":"{0} sets, holding {1} seconds each.","{0} مجموعات، والعدد في كل مجموعة {1}.":"{0} sets of {1}.","اسمع شرح التمرين":"Hear how to do it","صوت الشرح غير متاح. اضغط للحل.":"Voice guide unavailable. Tap to fix.","شرح التمرين الصوتي يقرؤه محرك الصوت في هاتفك أو متصفحك.":"Spoken explanations are read by your phone’s or browser’s voice engine."};
 
 /* Iron Wall: plan data and pure logic. No DOM access in this file. */
 (function (root) {
@@ -1552,7 +812,8 @@ window.IWL=window.IWL||{};window.IWL.en={
     return {
       date: today, kind: o.kind, level: o.level, phase: b.phase, rest: b.rest, startedAt: num(o.startedAt, 0, now, now),
       ex, e, s: num(o.s, 0, ex[e].n - 1, 0), mode: o.mode === 'rest' ? 'rest' : 'work',
-      restEnd: num(o.restEnd, 0, now + restTotal + 1000, 0), restTotal, val: num(o.val, 0, MAX_REPS, ex[e].target), hold: null
+      restEnd: num(o.restEnd, 0, now + restTotal + 1000, 0), restTotal, val: num(o.val, 0, MAX_REPS, ex[e].target), hold: null,
+      told: (Array.isArray(o.told) ? o.told : []).filter((i) => Number.isInteger(i) && i >= 0 && i < ex.length).slice(0, ex.length)
     };
   }
 
@@ -2570,6 +1831,87 @@ const wallHandY = wTop.S[1];
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.IWA = API;
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* Spoken exercise explanation. The Android app uses the phone's text-to-speech engine through the TextToSpeech plugin
+   (its WebView has no speechSynthesis); a browser uses speechSynthesis. Lines are spoken one after another.
+   API: IWVoice.speak(lines, lang, rate) -> 'done' | 'cancelled' | 'error' | 'unsupported'; stop(); onChange(fn) */
+(function () {
+  'use strict';
+  const TAG = { ar: 'ar', en: 'en-US' };
+  const nat = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) || null;
+  const web = () => (window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null);
+  let token = 0, busy = false, cancelLine = null, changed = () => {};
+  const set = (v) => { if (busy !== v) { busy = v; changed(v); } };
+
+  function webVoice(lang) {
+    const list = web().getVoices() || [];
+    const fit = list.filter((v) => String(v.lang).toLowerCase().split(/[-_]/)[0] === lang);
+    return { list, voice: fit.find((v) => v.localService) || fit[0] || null };
+  }
+  async function supported(lang) {
+    const N = nat();
+    if (N) { try { return (await N.isLanguageSupported({ lang: TAG[lang] || lang })).supported === true; } catch (e) { return false; } }
+    if (!web()) return false;
+    const r = webVoice(lang);
+    return !r.list.length || !!r.voice; // browsers fill the voice list late: an empty one is not a "no"
+  }
+
+  function line(text, lang, rate) {
+    return new Promise((resolve) => {
+      let over = false, guard = null;
+      const end = (r) => { if (over) return; over = true; clearTimeout(guard); cancelLine = null; resolve(r); };
+      // some engines never report the end: do not leave the music turned down for ever
+      guard = setTimeout(() => end('done'), 5000 + (text.length * 200) / rate);
+      cancelLine = () => end('cancelled');
+      try {
+        const N = nat();
+        if (N) { N.speak({ text, lang: TAG[lang] || lang, rate, volume: 1, pitch: 1 }).then(() => end('done'), () => end('error')); return; }
+        const u = new SpeechSynthesisUtterance(text), v = webVoice(lang).voice;
+        u.lang = v ? v.lang : (TAG[lang] || lang); if (v) u.voice = v; u.rate = rate;
+        u.onend = () => end('done');
+        u.onerror = (e) => end(e && (e.error === 'canceled' || e.error === 'interrupted') ? 'cancelled' : 'error');
+        web().speak(u);
+      } catch (e) { end('error'); }
+    });
+  }
+
+  function stop() {
+    token++;
+    const was = busy;
+    if (cancelLine) cancelLine();
+    if (was) { try { const N = nat(); if (N) N.stop().catch(() => {}); else if (web()) web().cancel(); } catch (e) { /* ignore */ } }
+    set(false);
+  }
+
+  async function speak(lines, lang, rate) {
+    stop();
+    const my = token;
+    // In a browser nothing is awaited before the first line: iOS only starts speech inside the tap itself.
+    if (nat()) { if (!(await supported(lang))) return 'unsupported'; } else {
+      if (!web()) return 'unsupported';
+      const r = webVoice(lang);
+      if (r.list.length && !r.voice) return 'unsupported';
+    }
+    if (my !== token) return 'cancelled';
+    set(true);
+    let res = 'done';
+    for (const text of lines) {
+      res = await line(text, lang, rate);
+      if (my !== token) return 'cancelled';
+      if (res === 'error') break;
+    }
+    set(false);
+    return res;
+  }
+
+  window.IWVoice = {
+    speak, stop, supported,
+    install() { const N = nat(); if (N) N.openInstall().catch(() => {}); },
+    onChange(fn) { changed = fn; },
+    get busy() { return busy; },
+    get native() { return !!nat(); }
+  };
+})();
+
 /* Iron Wall workout music: a looping 128 BPM A-minor track synthesised live with WebAudio.
    No audio files and no network, so it works offline and under the strict CSP.
    API: IWMusic.start(ctx, mode) / stop() / setVol(0..1) / setMode('work'|'rest') / playing */
@@ -2585,9 +1927,12 @@ const wallHandY = wTop.S[1];
   const ARP = [0, 1, 2, 1, 0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 0, 2];
   const MODES = { work: { drums: 1, lead: 1, bass: 1, pad: 0.7, lp: 5200 }, rest: { drums: 0.16, lead: 0, bass: 0.55, pad: 1.1, lp: 1500 } };
 
-  let ctx = null, bus = null, timer = null, nextT = 0, step = 0, mode = 'work', vol = 0.6, noise = null;
+  let ctx = null, bus = null, timer = null, nextT = 0, step = 0, mode = 'work', vol = 0.6, noise = null, ducked = false;
 
   const level = (v) => Math.pow(Math.max(0, Math.min(1, v)), 1.6) * 0.62;
+  // While the explanation is being spoken the music stays quietly underneath it.
+  const DUCK = 0.16;
+  const target = () => Math.max(0.0001, level(vol) * (ducked ? DUCK : 1));
 
   function noiseBuf() {
     if (noise && noise.ctx === ctx) return noise.buf;
@@ -2683,7 +2028,7 @@ const wallHandY = wTop.S[1];
       comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.18;
       tone.type = 'lowpass'; tone.frequency.value = MODES[mode].lp; tone.Q.value = 0.5;
       master.gain.setValueAtTime(0.0001, ctx.currentTime);
-      master.gain.linearRampToValueAtTime(Math.max(0.0001, level(vol)), ctx.currentTime + 0.7);
+      master.gain.linearRampToValueAtTime(target(), ctx.currentTime + 0.7);
       tone.connect(comp); comp.connect(master); master.connect(ctx.destination);
       const mk = () => { const g = ctx.createGain(); g.connect(tone); return g; };
       const echoIn = ctx.createGain(), dl = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
@@ -2711,7 +2056,15 @@ const wallHandY = wTop.S[1];
   window.IWMusic = {
     start, stop,
     get playing() { return !!bus; },
-    setVol(v) { vol = Math.max(0, Math.min(1, +v || 0)); if (bus) bus.master.gain.setTargetAtTime(Math.max(0.0001, level(vol)), ctx.currentTime, 0.05); },
+    setVol(v) { const n = Math.max(0, Math.min(1, +v || 0)); if (n === vol) return; vol = n; if (bus) bus.master.gain.setTargetAtTime(target(), ctx.currentTime, 0.05); },
+    duck(on) {
+      if (ducked === !!on) return;
+      ducked = !!on;
+      if (!bus) return;
+      const g = bus.master.gain, t = ctx.currentTime, now = g.value;
+      g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, now), t); g.setTargetAtTime(target(), t, ducked ? 0.07 : 0.3);
+    },
+    get ducked() { return ducked; },
     setMode(md) { if (!MODES[md] || md === mode) return; mode = md; applyMode(false); },
     level
   };
@@ -2776,7 +2129,12 @@ const wallHandY = wTop.S[1];
     return remQ;
   }
   function openReminders() {
-    openSheet('<h3>' + T('تذكير أيام التمرين') + '</h3><div class="rembox">' + swBtn('rem-toggle', rem.on, T('تذكير بإشعار'), T('في أيام التمرين فقط، وقد يتأخر دقائق.')) +
+    if (!notif()) {
+      openSheet('<h3>' + T('الإشعارات') + '</h3><p>' + T('تذكير أيام التمرين متاح في تطبيق أندرويد.') + '</p>' +
+        (noGetApp() ? '' : '<button class="btn primary" data-act="get-app">' + T(isIOS ? 'ضيف التطبيق لشاشتك' : 'تحميل تطبيق أندرويد') + '</button>') + '<button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>');
+      return;
+    }
+    openSheet('<h3>' + T('الإشعارات') + '</h3><div class="rembox">' + swBtn('rem-toggle', rem.on, T('تذكير بإشعار'), T('في أيام التمرين فقط، وقد يتأخر دقائق.')) +
       '<label class="remtime"><b>' + T('الساعة') + '</b><input type="time" id="rem-time" value="' + rem.time + '"></label>' +
       (rem.on ? '<button class="btn ghost small" data-act="rem-test">' + T('جرّب الإشعار الآن') + '</button>' : '') + '</div>' +
       (remMsg ? '<p class="note" role="alert">' + T(remMsg) + '</p>' : '') + '<button class="btn primary" data-act="sheet-close">' + T('تمام') + '</button>');
@@ -3074,19 +2432,16 @@ const wallHandY = wTop.S[1];
   }
 
   function render() {
-    const settingsBtn = $('#btn-settings');
     if (!state.settings) {
       document.body.classList.add('no-tabs');
-      settingsBtn.hidden = true;
       $('#view').innerHTML = onboardingHTML();
       return;
     }
     document.body.classList.remove('no-tabs');
-    settingsBtn.hidden = false;
     let html;
     try {
       const d = derive();
-      html = tab === 'plan' ? planHTML(d) : tab === 'progress' ? progressHTML(d) : tab === 'body' ? bodyHTML() : homeHTML(d);
+      html = tab === 'plan' ? planHTML(d) : tab === 'progress' ? progressHTML(d) : tab === 'body' ? bodyHTML() : tab === 'settings' ? settingsHTML() : homeHTML(d);
     } catch (e) {
       // Never show internals to the visitor; offer a way out instead of a blank screen.
       html = '<section class="card"><h2>' + T('حدثت مشكلة غير متوقعة') + '</h2><p class="note">' + T('لم يتم تغيير بياناتك. أعد تحميل الصفحة، وإن تكررت المشكلة يمكنك مسح البيانات والبدء من جديد.') + '</p><button class="btn primary" data-act="reload">' + T('إعادة التحميل') + '</button><button class="btn ghost" data-act="reset-ask">' + T('مسح كل البيانات') + '</button></section>';
@@ -3105,7 +2460,11 @@ const wallHandY = wTop.S[1];
     s.hidden = false;
   }
   function stopFig() { if (fig) { fig.stop(); fig = null; } }
-  function closeSheet() { stopFig(); stopPreview(); const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; }
+  function closeSheet() {
+    stopFig(); stopPreview(); if (!S) hush();
+    const s = $('#sheet'); s.hidden = true; s.innerHTML = '';
+    if (tab === 'settings' && state.settings && !S) render(); // the rows show the current values
+  }
 
   function openDay(wd, kind) {
     if (!KINDS[kind]) return;
@@ -3199,18 +2558,97 @@ const wallHandY = wTop.S[1];
       swBtn('snd-fx', snd.fx, T('أصوات التنبيه'), T('صفارة قصيرة عند نهاية الراحة والمجموعة.')) +
       '<button class="btn ghost small" data-act="snd-test">' + (previewing ? T('إيقاف التجربة') : T('تجربة الموسيقى')) + '</button></div>';
   }
-  function openSettings() {
+  /* ---- settings: a page of rows, each opening its own sheet ---- */
+  const svg = (d) => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const IC = {
+    train: svg('<path d="M3 12h18M6 8v8M18 8v8M9 9.5v5M15 9.5v5"/>'),
+    bell: svg('<path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0"/>'),
+    music: svg('<path d="M9 17V6l10-2v11"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>'),
+    mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>'),
+    globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
+    move: svg('<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>'),
+    share: svg('<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.3 10.8l7.4-4.1M8.3 13.2l7.4 4.1"/>'),
+    get: svg('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'),
+    shield: svg('<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/>'),
+    trash: svg('<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/>')
+  };
+  const CHEV = '<svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const setRow = (act, tone, icon, label, sub) => '<li><button class="set-row" data-act="' + act + '"><i class="set-ic ' + tone + '">' + icon + '</i><span class="set-tx"><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + CHEV + '</button></li>';
+  const RATES = [[0.85, 'بطيء'], [1, 'عادي'], [1.15, 'سريع']];
+  const rateName = () => (RATES.find((r) => r[0] === snd.vr) || RATES[1])[1];
+
+  function settingsHTML() {
+    const lang = I18N.LANGS.find((l) => l.code === I18N.lang);
+    return '<section class="settings"><h1>' + T('الإعدادات') + '</h1><ul class="set-card">' +
+      setRow('set-workout', 'c-green', IC.train, T('إعدادات التمرين'), T('المستوى: {0}', T(LEVELS[state.settings.level].name))) +
+      setRow('rem-open', 'c-red', IC.bell, T('الإشعارات'), !notif() ? T('في تطبيق أندرويد') : rem.on ? T('أيام التمرين الساعة {0}', ltr(rem.time)) : T('متوقفة')) +
+      setRow('set-sound', 'c-blue', IC.music, T('الموسيقى والمؤثرات'), snd.m && snd.v > 0 ? T('مستوى الموسيقى {0}', ltr(snd.v + '%')) : T('الموسيقى متوقفة')) +
+      setRow('voice-open', 'c-orange', IC.mic, T('صوت الشرح (TTS)'), snd.vo ? T('مفعّل · السرعة: {0}', T(rateName())) : T('متوقف')) +
+      setRow('set-lang', 'c-purple', IC.globe, T('اللغة'), lang.name) +
+      '</ul><ul class="set-card">' +
+      setRow('set-transfer', 'c-teal', IC.move, T('نقل تقدمي'), T('كود لنقل جدارك إلى هاتف آخر')) +
+      setRow('share', 'c-slate', IC.share, T('مشاركة مع الأصدقاء'), '') +
+      (noGetApp() ? '' : setRow('get-app', 'c-green', IC.get, T(isIOS ? 'ضيف التطبيق لشاشتك' : 'تحميل تطبيق أندرويد'), '')) +
+      setRow('privacy', 'c-slate', IC.shield, T('سياسة الخصوصية'), '') +
+      '</ul><ul class="set-card danger">' + setRow('reset-ask', 'c-danger', IC.trash, T('مسح كل البيانات'), '') +
+      '</ul><p class="note">' + cloudNote() + '</p></section>';
+  }
+
+  const DONE = () => '<button class="btn primary" data-act="sheet-close">' + T('تمام') + '</button>';
+  function openWorkout() {
     const lv = Object.keys(LEVELS).map((k) => '<button data-act="level" data-level="' + k + '" aria-pressed="' + (state.settings.level === k) + '">' + T(LEVELS[k].name) + '</button>').join('');
-    openSheet('<h3>' + T('الإعدادات') + '</h3><div><p class="eyebrow" style="margin-bottom:6px">' + T('اللغة') + '</p>' + langPicker() + '</div>' + soundHTML() + '<div><p class="eyebrow" style="margin-bottom:6px">' + T('المستوى') + '</p><div class="seg">' + lv + '</div><p class="note" style="margin-top:6px">' + T('يتغير مستوى التمارين القادمة فقط.') + '</p></div>' +
-      '<p class="note">' + cloudNote() + '</p>' + (notif() ? '<button class="btn ghost" data-act="rem-open">' + T('تذكير أيام التمرين') + '</button>' : '<p class="note">' + T('تذكير أيام التمرين متاح في تطبيق أندرويد.') + '</p>') +
-      (noGetApp() ? '' : '<button class="btn ghost" data-act="get-app">' + T(isIOS ? 'ضيف التطبيق لشاشتك' : 'تحميل تطبيق أندرويد') + '</button>') +
-      '<div><p class="eyebrow" style="margin-bottom:6px">' + T('نقل تقدمي') + '</p><div class="btn-row"><button class="btn ghost" data-act="code-show">' + T('نسخ الكود') + '</button><button class="btn ghost" data-act="code-restore">' + T('استرجاع بكود') + '</button></div></div>' +
-      '<button class="btn ghost" data-act="privacy">' + T('سياسة الخصوصية') + '</button><button class="btn danger" data-act="reset-ask">' + T('مسح كل البيانات') + '</button><button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>');
+    openSheet('<h3>' + T('إعدادات التمرين') + '</h3><div><p class="eyebrow" style="margin-bottom:6px">' + T('المستوى') + '</p><div class="seg">' + lv + '</div><p class="note" style="margin-top:6px">' + T('يتغير مستوى التمارين القادمة فقط.') + '</p></div>' + DONE());
+  }
+  const openSound = () => openSheet('<h3>' + T('الموسيقى والمؤثرات') + '</h3>' + soundHTML() + DONE());
+  const openLang = () => openSheet('<h3>' + T('اللغة') + '</h3>' + langPicker() + DONE());
+  const openTransfer = () => openSheet('<h3>' + T('نقل تقدمي') + '</h3><div class="btn-row"><button class="btn ghost" data-act="code-show">' + T('نسخ الكود') + '</button><button class="btn ghost" data-act="code-restore">' + T('استرجاع بكود') + '</button></div>' + DONE());
+
+  // noVoice: the phone has no voice for this language (checked when the sheet opens, and when speaking fails)
+  let noVoice = false;
+  function voiceSheet() {
+    const rates = RATES.map((r) => '<button data-act="voice-rate" data-rate="' + r[0] + '" aria-pressed="' + (snd.vr === r[0]) + '">' + T(r[1]) + '</button>').join('');
+    openSheet('<h3 class="voice-h">' + T('صوت الشرح (TTS)') + '</h3><div class="sndbox">' +
+      swBtn('voice-toggle', snd.vo, T('شرح التمرين بالصوت'), T('يُقرأ مرة واحدة لكل تمرين، والموسيقى تهدأ وقت الكلام.')) +
+      '<div><p class="eyebrow" style="margin-bottom:6px">' + T('سرعة الكلام') + '</p><div class="seg">' + rates + '</div></div>' +
+      '<button class="btn ghost small" data-act="voice-test">' + T('جرّب الصوت مع الموسيقى') + '</button></div>' +
+      (noVoice ? '<p class="note" role="alert">' + T('هاتفك لا يحتوي على صوت قراءة لهذه اللغة.') + ' ' + T('ثبّت «خدمات التعرّف على الكلام من Google» ثم نزّل الصوت من إعدادات تحويل النص إلى كلام.') + '</p>' +
+        (IWVoice.native ? '<button class="btn ghost" data-act="voice-install">' + T('تثبيت بيانات الصوت') + '</button>' : '') : '') + DONE());
+  }
+  function openVoice() {
+    voiceSheet();
+    if (window.IWVoice) IWVoice.supported(I18N.lang).then((ok) => { if (ok === noVoice) { noVoice = !ok; if (!$('#sheet').hidden && $('.voice-h')) voiceSheet(); } });
+  }
+  function testVoice() {
+    primeAudio();
+    clearTimeout(previewId); previewing = true; musicSync();
+    const done = (r) => {
+      if (r === 'unsupported' || r === 'error') { noVoice = true; if ($('.voice-h')) voiceSheet(); }
+      if (r === 'cancelled') return;
+      previewId = setTimeout(() => { previewId = null; previewing = false; musicSync(); }, 3500); // hear the music come back
+    };
+    IWVoice.speak([T('هكذا يبدو شرح التمرين. الموسيقى تهدأ الآن، وتعود واضحة بعد الكلام.')], I18N.lang, snd.vr).then(done);
+  }
+
+  /* ---- share the app ---- */
+  const WEB_URL = 'https://deko55555.github.io/Iron-Wall/Iron%20Wall1.html';
+  async function shareApp() {
+    const data = { title: 'Iron Wall', text: T('تطبيق تمارين من غير جيم: كل تمرين طوبة في جدارك.'), url: WEB_URL };
+    const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+    try {
+      if (P) { await P.share(Object.assign({ dialogTitle: T('مشاركة مع الأصدقاء') }, data)); return; }
+      if (navigator.share) { await navigator.share(data); return; }
+    } catch (e) { if (P || (e && e.name === 'AbortError')) return; }
+    openSheet('<h3>' + T('مشاركة مع الأصدقاء') + '</h3><textarea class="code" id="share-url" readonly rows="2" dir="ltr">' + WEB_URL + '</textarea><button class="btn primary" data-act="share-copy">' + T('نسخ الرابط') + '</button>' + DONE());
+  }
+  async function copyLink(b) {
+    const box = $('#share-url'); if (!box) return;
+    try { await navigator.clipboard.writeText(WEB_URL); b.textContent = T('اتنسخ'); } catch (e) { box.select(); }
   }
 
   function openPrivacy() {
     openSheet('<h3>' + T('سياسة الخصوصية') + '</h3><p>' + T('التطبيق لا يجمع أي بيانات شخصية ولا يرسلها لأي جهة.') + '</p><p>' +
       T('سجل تمارينك وإعداداتك محفوظة على جهازك فقط، وقد ينسخها أندرويد احتياطياً في حسابك حسب إعدادات هاتفك.') + '</p><p>' +
+      T('شرح التمرين الصوتي يقرؤه محرك الصوت في هاتفك أو متصفحك.') + '</p><p>' +
       T('لا توجد حسابات ولا إعلانات ولا أدوات تتبع. تقدر تمسح بياناتك من «مسح كل البيانات» أو بحذف التطبيق.') + '</p><p class="note">' +
       T('للأسئلة:') + ' <bdi dir="ltr">github.com/Deko55555/Iron-Wall/issues</bdi></p><button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>');
   }
@@ -3229,12 +2667,14 @@ const wallHandY = wTop.S[1];
 
   /* ---- sound settings (music + alert beeps), kept on this device ---- */
   const LS_SND = 'ironwall.sound';
-  const snd = { m: true, v: 60, fx: true };
+  const snd = { m: true, v: 60, fx: true, vo: true, vr: 1 };
   try {
     const o = JSON.parse(lsGet(LS_SND) || 'null');
     if (o && typeof o === 'object') {
       if (typeof o.m === 'boolean') snd.m = o.m;
       if (typeof o.fx === 'boolean') snd.fx = o.fx;
+      if (typeof o.vo === 'boolean') snd.vo = o.vo;
+      if (o.vr === 0.85 || o.vr === 1.15) snd.vr = o.vr;
       if (typeof o.v === 'number' && isFinite(o.v)) snd.v = Math.max(0, Math.min(100, Math.round(o.v / 5) * 5));
     }
   } catch (e) { /* ignore corrupt value */ }
@@ -3252,6 +2692,38 @@ const wallHandY = wTop.S[1];
     } else if (M.playing) M.stop();
   }
   function stopPreview() { clearTimeout(previewId); previewId = null; if (previewing) { previewing = false; musicSync(); } }
+
+  /* ---- spoken explanation: once for each exercise of the session, when its work starts ---- */
+  let saying = -1, sayId = null, sayWait = 0;
+  function explainLines(ex) {
+    const m = moveOf(ex.name);
+    const head = T(ex.name) + '. ' + T(ex.type === 'h' ? '{0} مجموعات، وعدد ثواني الثبات في كل مجموعة {1}.' : '{0} مجموعات، والعدد في كل مجموعة {1}.', ex.n, ex.target) + (ex.per ? ' ' + T('لكل رجل') + '.' : '');
+    return [head].concat(m ? m.steps.map((t) => T(t)).concat(T(m.breath)) : [T(ex.tip)]);
+  }
+  function hush() { clearTimeout(sayId); sayId = null; saying = -1; if (window.IWVoice) IWVoice.stop(); }
+  function say(i) {
+    sayId = null;
+    if (!window.IWVoice || !S || S.mode !== 'work' || S.e !== i) return;
+    IWVoice.speak(explainLines(S.ex[i]), I18N.lang, snd.vr).then((r) => {
+      if ((r === 'unsupported' || r === 'error') && !noVoice) { noVoice = true; if (S && S.mode === 'work' && !S.hold) renderSession(); }
+    });
+    saying = i;
+  }
+  function voiceSync() {
+    const wait = sayWait; sayWait = 0;
+    if (!S || S.mode !== 'work') { hush(); return; }
+    if (saying >= 0 && saying !== S.e) hush();
+    if (sayId && saying !== S.e) { clearTimeout(sayId); sayId = null; }
+    if (!snd.vo || !window.IWVoice || S.told.indexOf(S.e) >= 0) return;
+    const i = S.e;
+    S.told.push(i); persistSession();
+    saying = i; clearTimeout(sayId);
+    if (wait) sayId = setTimeout(() => say(i), wait); else say(i);
+  }
+  if (window.IWVoice) IWVoice.onChange((on) => {
+    if (window.IWMusic) IWMusic.duck(on);
+    const b = $('.s-say'); if (b) b.setAttribute('aria-pressed', String(on));
+  });
 
   function persistSession() {
     if (S && S.mode !== 'done') lsSet(LS_SESS, JSON.stringify(S, (k, v) => (k === 'hold' || k === 'log' ? undefined : v)));
@@ -3303,7 +2775,7 @@ const wallHandY = wTop.S[1];
     const b = IW.buildSession(state.settings.level, kind, d.rel);
     S = {
       date: d.t, kind, level: state.settings.level, phase: b.phase, rest: b.rest, startedAt: Date.now(),
-      ex: b.ex.map((e) => Object.assign({}, e, { rec: [] })), e: 0, s: 0, mode: 'work', restEnd: 0, restTotal: 0, val: b.ex[0].target, hold: null
+      ex: b.ex.map((e) => Object.assign({}, e, { rec: [] })), e: 0, s: 0, mode: 'work', restEnd: 0, restTotal: 0, val: b.ex[0].target, hold: null, told: []
     };
     persistSession();
     openSession();
@@ -3312,7 +2784,7 @@ const wallHandY = wTop.S[1];
   function resumeSession() {
     const o = loadSession();
     if (!o) { render(); return; }
-    S = o; S.hold = null;
+    S = o; S.hold = null; if (!S.told) S.told = [];
     if (S.mode === 'rest' && Date.now() >= S.restEnd) S.mode = 'work';
     primeAudio();
     openSession();
@@ -3333,6 +2805,7 @@ const wallHandY = wTop.S[1];
     document.body.classList.remove('lock');
     releaseWake();
     S = null;
+    hush();
     musicSync();
     render();
   }
@@ -3365,7 +2838,7 @@ const wallHandY = wTop.S[1];
   function renderSession() {
     if (!S) return;
     const el = $('#session');
-    if (S.mode === 'done') { stopSFig(); el.innerHTML = summaryHTML(); musicSync(); return; }
+    if (S.mode === 'done') { stopSFig(); hush(); el.innerHTML = summaryHTML(); musicSync(); return; }
     const ex = S.ex[S.e];
     const total = S.ex.reduce((a, e) => a + e.n, 0);
     const doneSets = S.ex.reduce((a, e) => a + e.rec.length, 0);
@@ -3375,6 +2848,7 @@ const wallHandY = wTop.S[1];
     el.innerHTML = '<div class="s-wrap">' + head + (S.mode === 'rest' ? restHTML(ex) : workHTML(ex)) + '</div>';
     mountSFig(ex.name);
     musicSync();
+    voiceSync();
     onTick();
   }
 
@@ -3396,8 +2870,10 @@ const wallHandY = wTop.S[1];
       foot = '<div class="s-ctl">' + ctlBtn('ex-prev', pendIdx(S.e, -1), SVG_PREV, T('التمرين السابق')) + main + ctlBtn('ex-next', pendIdx(S.e, 1), SVG_NEXT, T('التمرين التالي')) + '</div>' +
         (isHold ? '<button class="link s-alt" data-act="set-done">' + T('سجّل بدون عدّ') + '</button>' : '');
     }
-    return stageHTML(ex.name) + '<div class="s-body work"><p class="s-set">' + T('المجموعة {0} من {1} · الهدف {2}', S.s + 1, ex.n, tgt) + '</p>' +
-      '<div class="s-namerow"><h2 class="s-name">' + esc(T(ex.name)) + '</h2>' + help + '</div><p class="s-tip"><span>' + esc(T(ex.tip)) + '</span></p>' + mid + done + '</div><div class="s-foot">' + foot + '</div>';
+    const spk = '<button class="s-help s-say" data-act="say" aria-pressed="' + !!(window.IWVoice && IWVoice.busy) + '" aria-label="' + esc(T('اسمع شرح التمرين')) + '">' + IC.mic + '</button>';
+    const vnote = noVoice && snd.vo ? '<button class="link s-alt" data-act="voice-open">' + T('صوت الشرح غير متاح. اضغط للحل.') + '</button>' : '';
+    return stageHTML(ex.name, vnote ? 'short' : '') + '<div class="s-body work"><p class="s-set">' + T('المجموعة {0} من {1} · الهدف {2}', S.s + 1, ex.n, tgt) + '</p>' +
+      '<div class="s-namerow"><h2 class="s-name">' + esc(T(ex.name)) + '</h2>' + help + spk + '</div><p class="s-tip"><span>' + esc(T(ex.tip)) + '</span></p>' + mid + done + vnote + '</div><div class="s-foot">' + foot + '</div>';
   }
 
   function restHTML(ex) {
@@ -3453,7 +2929,7 @@ const wallHandY = wTop.S[1];
   function endRest(auto) {
     S.mode = 'work';
     persistSession();
-    if (auto) { beep(2); buzz(200); }
+    if (auto) { beep(2); buzz(200); sayWait = 800; } // let the alert finish first
     renderSession();
   }
 
@@ -3497,10 +2973,9 @@ const wallHandY = wTop.S[1];
   const stepOf = () => (S.ex[S.e].type === 'h' ? 5 : 1);
   const ACTS = {
     tab: (b) => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); },
-    settings: openSettings,
     pick: (b) => { pick = b.dataset.level; render(); },
     begin: () => { state.settings = { level: pick, start: todayKey(), v: 1 }; saveSettings(); tab = 'home'; render(); window.scrollTo(0, 0); },
-    level: (b) => { state.settings.level = b.dataset.level; saveSettings(); openSettings(); render(); },
+    level: (b) => { state.settings.level = b.dataset.level; saveSettings(); openWorkout(); render(); },
     day: (b) => openDay(+b.dataset.wd, b.dataset.kind),
     start: startSession,
     resume: resumeSession,
@@ -3530,7 +3005,7 @@ const wallHandY = wTop.S[1];
     'ex-next': () => jump(1),
     levelup: () => { const n = derive().done; Object.assign(state.settings, { level: 'm', base: n, ack: n }); saveSettings(); render(); window.scrollTo(0, 0); },
     mastery: () => { state.settings.ack = derive().done; saveSettings(); render(); },
-    lang: (b) => { if (!I18N.set(b.dataset.lang)) return; syncReminders(); render(); if (S) renderSession(); if (!$('#sheet').hidden && state.settings) openSettings(); },
+    lang: (b) => { if (!I18N.set(b.dataset.lang)) return; hush(); noVoice = false; syncReminders(); render(); if (S) renderSession(); if (!$('#sheet').hidden && state.settings) openLang(); },
     'set-done': () => { primeAudio(); completeSet(S.val); },
     'hold-start': () => { primeAudio(); const now = Date.now(); S.hold = { start: now, end: now + S.val * 1000, target: S.val }; renderSession(); },
     'hold-stop': () => { const el = Math.max(1, Math.round((Date.now() - S.hold.start) / 1000)); completeSet(Math.min(el, S.hold.target)); },
@@ -3538,16 +3013,28 @@ const wallHandY = wTop.S[1];
     'rest-add': () => { S.restEnd += 15000; S.restTotal += 15000; persistSession(); onTick(); },
     'rest-skip': () => endRest(false),
     'sum-close': closeSession,
-    'snd-music': () => { snd.m = !snd.m; saveSnd(); musicSync(); openSettings(); },
-    'snd-fx': () => { snd.fx = !snd.fx; saveSnd(); primeAudio(); if (snd.fx) beep(1); openSettings(); },
+    'snd-music': () => { snd.m = !snd.m; saveSnd(); musicSync(); openSound(); },
+    'snd-fx': () => { snd.fx = !snd.fx; saveSnd(); primeAudio(); if (snd.fx) beep(1); openSound(); },
     'vol-dn': () => setVol(snd.v - 10),
     'vol-up': () => setVol(snd.v + 10),
     'snd-quick': () => { if (snd.m && snd.v > 0) snd.m = false; else { snd.m = true; if (snd.v === 0) snd.v = 60; } saveSnd(); musicSync(); renderSession(); },
     'snd-test': () => {
-      if (previewing) { stopPreview(); } else { previewing = true; musicSync(); clearTimeout(previewId); previewId = setTimeout(() => { previewId = null; previewing = false; musicSync(); if ($('.sndbox')) openSettings(); }, 8000); }
-      openSettings();
+      if (previewing) { stopPreview(); } else { previewing = true; musicSync(); clearTimeout(previewId); previewId = setTimeout(() => { previewId = null; previewing = false; musicSync(); if ($('.sndbox')) openSound(); }, 8000); }
+      openSound();
     },
     reload: () => location.reload(),
+    'set-workout': openWorkout,
+    'set-sound': openSound,
+    'set-lang': openLang,
+    'set-transfer': openTransfer,
+    share: shareApp,
+    'share-copy': copyLink,
+    'voice-open': openVoice,
+    'voice-toggle': () => { snd.vo = !snd.vo; saveSnd(); if (!snd.vo) hush(); voiceSheet(); if (S) renderSession(); },
+    'voice-rate': (b) => { const r = +b.dataset.rate; if (!RATES.some((x) => x[0] === r)) return; snd.vr = r; saveSnd(); voiceSheet(); },
+    'voice-test': testVoice,
+    'voice-install': () => IWVoice.install(),
+    say: () => { if (IWVoice.busy || sayId) { hush(); return; } primeAudio(); say(S.e); },
     move: (b) => openMove(b.dataset.id),
     muscle: (b) => { if (IWA.ORDER.indexOf(b.dataset.m) < 0) return; showMuscle(b.dataset.m); render(); },
     'muscle-go': (b) => { if (IWA.ORDER.indexOf(b.dataset.m) < 0) return; closeSheet(); tab = 'body'; showMuscle(b.dataset.m); render(); window.scrollTo(0, 0); },
@@ -3578,7 +3065,7 @@ const wallHandY = wTop.S[1];
     return false;
   };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { stopPreview(); if (window.IWMusic) IWMusic.stop(); return; }
+    if (document.visibilityState === 'hidden') { stopPreview(); hush(); if (window.IWMusic) IWMusic.stop(); return; }
     if (S && S.mode !== 'done') musicSync();
     syncReminders();
     if (document.visibilityState === 'visible' && S && S.mode !== 'done') { requestWake(); primeAudio(); onTick(); }
