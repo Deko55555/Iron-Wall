@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-tQNz/jdwHYfe9u9QzJlsye6tiPPskOLUQ4tDgOAzzBw=' 'sha256-KO48sxXkmD8U13EAS2No3KCAVWZAtLA3sBlNRhKJ9rI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-IQIIi0tgea93tosIsTwVFMWwPtz44RIHUZ+yd+A7eB4=' 'sha256-iVD7JJVXhehcNjL3k1kmEEUU3RhEDkZoMHGRmhbcREc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Iron Wall</title>
 <meta name="theme-color" content="#141211">
@@ -373,6 +373,15 @@ button.mchip { min-height: 36px; }
 .vol input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 .vol input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 .s-head .icon-btn[data-act="snd-quick"][aria-pressed="true"] { color: var(--brick-hi); }
+
+.getapp { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 0 14px; }
+.hero ~ .getapp { margin-block: 14px 0; }
+.getapp div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.getapp span { font-size: 13px; color: var(--muted); }
+.getapp .btn { width: auto; flex: none; margin: 0; }
+a.btn { text-decoration: none; box-sizing: border-box; flex: none; }
+.steps { margin: 0; padding-inline-start: 22px; line-height: 1.9; }
+textarea.code { width: 100%; min-height: 96px; flex: none; box-sizing: border-box; resize: none; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px; font: 12px/1.5 ui-monospace, monospace; word-break: break-all; }
 
 </style>
 </head>
@@ -1180,7 +1189,45 @@ window.IWL=window.IWL||{};window.IWL.en={
 "التطبيق لا يجمع أي بيانات شخصية ولا يرسلها لأي جهة.": "The app does not collect any personal data or send it anywhere.",
 "سجل تمارينك وإعداداتك محفوظة على جهازك فقط، وقد ينسخها أندرويد احتياطياً في حسابك حسب إعدادات هاتفك.": "Your workout log and settings are stored only on your device. Android may include them in your account backup, depending on your phone settings.",
 "لا توجد حسابات ولا إعلانات ولا أدوات تتبع. تقدر تمسح بياناتك من «مسح كل البيانات» أو بحذف التطبيق.": "There are no accounts, ads or trackers. You can erase your data with “Clear all data” or by uninstalling the app.",
-"للأسئلة:": "Questions:"
+"للأسئلة:": "Questions:",
+"ضيف التطبيق لشاشتك": "Add the app to your screen",
+"تطبيق أندرويد جاهز": "The Android app is ready",
+"يفتح من أيقونة زي أي تطبيق.": "Opens from an icon like any app.",
+"مجاني، وحجمه حوالي 4 ميجا.": "Free, about 4 MB.",
+"الطريقة": "How",
+"نزّله": "Get it",
+"افتح هذه الصفحة في متصفح Safari.": "Open this page in Safari.",
+"اضغط زر المشاركة.": "Tap the Share button.",
+"اختر «إضافة إلى الشاشة الرئيسية».": "Choose “Add to Home Screen”.",
+"اضغط «تحميل التطبيق» وانتظر حتى ينتهي.": "Tap “Download the app” and wait for it to finish.",
+"افتح الملف من الإشعار أو من «التنزيلات».": "Open the file from the notification or from “Downloads”.",
+"لو طلب أندرويد الإذن، فعّل «السماح من هذا المصدر» ثم اضغط «تثبيت».": "If Android asks, turn on “Allow from this source”, then tap “Install”.",
+"على الآيفون": "On iPhone",
+"تحميل تطبيق أندرويد": "Download the Android app",
+"يعمل على أندرويد 7 أو أحدث. التطبيق ليس على جوجل بلاي بعد، لذلك يسألك الهاتف قبل التثبيت.": "Needs Android 7 or newer. The app is not on Google Play yet, so your phone asks before installing.",
+"تحميل التطبيق": "Download the app",
+"كود تقدمك": "Your progress code",
+"انسخ الكود ثم الصقه في المكان الجديد من «استرجاع تقدمي».": "Copy the code, then paste it in the new place under “Restore my progress”.",
+"نسخ الكود": "Copy code",
+"تم النسخ.": "Copied.",
+"اضغط مطولاً على الكود وانسخه.": "Press and hold the code to copy it.",
+"استرجاع تقدمي": "Restore my progress",
+"الصق كود التقدم هنا.": "Paste your progress code here.",
+"استرجاع": "Restore",
+"الكود غير صحيح أو ناقص. انسخه كاملاً وحاول مرة أخرى.": "The code is wrong or incomplete. Copy all of it and try again.",
+"وجدنا تقدماً فيه {0} تمرين. تضيفه إلى هذا الجهاز؟": "Found progress with {0} workouts. Add it to this device?",
+"أضف التقدم": "Add progress",
+"تم استرجاع تقدمك": "Progress restored",
+"جدارك الآن فيه {0} طوبة.": "Your wall now has {0} bricks.",
+"تمام": "OK",
+"الأيقونة على الشاشة الرئيسية تبدأ فارغة: انسخ كود تقدمك الآن ثم الصقه فيها.": "The Home Screen icon starts empty: copy your progress code now, then paste it there.",
+"نسخ كود تقدمي": "Copy my progress code",
+"بعد التثبيت ارجع إلى هنا لينتقل تقدمك معك:": "After installing, come back here to take your progress with you:",
+"انقل تقدمي للتطبيق": "Move my progress to the app",
+"لم يفتح التطبيق؟ انسخ الكود": "App did not open? Copy the code",
+"عندك تقدم من قبل؟ استرجعه": "Have earlier progress? Restore it",
+"نقل تقدمي": "Move my progress",
+"استرجاع بكود": "Restore with code"
 };
 
 /* Iron Wall: plan data and pure logic. No DOM access in this file. */
@@ -1476,7 +1523,39 @@ window.IWL=window.IWL||{};window.IWL.en={
     };
   }
 
-  const API = { validKey, cleanSettings, cleanLog, cleanLogs, cleanSession, NAMES };
+  // Moving progress between the web page and the app: a text code holding settings and logs. It is read back
+  // like any stored data, so every value goes through the cleaners above.
+  const MAX_CODE = 1500000;
+  function packProgress(state) {
+    const bytes = new TextEncoder().encode(JSON.stringify({ s: state.settings, l: state.logs }));
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return 'IW1.' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unpackProgress(text) {
+    if (typeof text !== 'string' || text.length > MAX_CODE) return null;
+    const m = text.replace(/\s+/g, '').match(/IW1\.([A-Za-z0-9_-]+)/);
+    if (!m) return null;
+    try {
+      const bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
+      const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+      const logs = cleanLogs(o.l);
+      const settings = cleanSettings(o.s, Object.keys(logs)[0]);
+      return settings ? { settings, logs } : null;
+    } catch (e) { return null; }
+  }
+  const setsOf = (lg) => lg.ex.reduce((n, e) => n + e.sets.length, 0);
+  // Nothing already on the device is lost: days are combined, and the fuller record of a day wins.
+  function mergeProgress(cur, inc) {
+    const logs = Object.assign({}, inc.logs);
+    Object.keys(cur.logs).forEach((k) => { if (!logs[k] || setsOf(cur.logs[k]) >= setsOf(logs[k])) logs[k] = cur.logs[k]; });
+    let settings = cur.settings;
+    if (!settings || !Object.keys(cur.logs).length) settings = inc.settings;
+    else if (inc.settings.start < settings.start) settings = Object.assign({}, settings, { start: inc.settings.start });
+    return { settings, logs: cleanLogs(logs) };
+  }
+
+  const API = { packProgress, unpackProgress, mergeProgress, validKey, cleanSettings, cleanLog, cleanLogs, cleanSession, NAMES };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.IWS = API;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2801,7 +2880,7 @@ const wallHandY = wTop.S[1];
       '<p class="count"><b>' + d.done + '</b><span>' + (d.rel < 48 ? T('من {0} طوبة', (state.settings.base | 0) + 48) : T('طوبة')) + '</span></p></div>' +
       '<div class="streak"><b>' + d.st.cur + '</b><span>' + T('سلسلة') + '</span></div></div>' + wallHTML(d.done) + '</section>' +
       completeCard(d) +
-      '<section class="week" aria-label="' + T('هذا الأسبوع') + '">' + weekHTML(d) + '</section>' + todayHTML(d);
+      '<section class="week" aria-label="' + T('هذا الأسبوع') + '">' + weekHTML(d) + '</section>' + todayHTML(d) + getAppCard();
   }
 
   function planHTML(d) {
@@ -2848,11 +2927,66 @@ const wallHandY = wTop.S[1];
       '<section class="card"><h2 class="section-title">' + T('آخر التمارين') + '</h2>' + (hist ? '<ul class="hist">' + hist + '</ul>' : '<p class="empty">' + T('لا توجد تمارين مسجلة بعد.') + '</p>') + '</section>';
   }
 
+  /* ---- getting the app from the web page; never shown inside the Android app itself ---- */
+  const APK_URL = 'https://deko55555.github.io/Iron-Wall/IronWall.apk';
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const noGetApp = () => !!window.Capacitor || (isIOS && !!navigator.standalone);
+  function getAppCard() {
+    if (noGetApp()) return '';
+    return '<section class="card getapp"><div><b>' + T(isIOS ? 'ضيف التطبيق لشاشتك' : 'تطبيق أندرويد جاهز') + '</b><span>' + T(isIOS ? 'يفتح من أيقونة زي أي تطبيق.' : 'مجاني، وحجمه حوالي 4 ميجا.') + '</span></div><button class="btn primary small" data-act="get-app">' + T(isIOS ? 'الطريقة' : 'نزّله') + '</button></section>';
+  }
+  function openGetApp() {
+    const steps = isIOS
+      ? ['افتح هذه الصفحة في متصفح Safari.', 'اضغط زر المشاركة.', 'اختر «إضافة إلى الشاشة الرئيسية».']
+      : ['اضغط «تحميل التطبيق» وانتظر حتى ينتهي.', 'افتح الملف من الإشعار أو من «التنزيلات».', 'لو طلب أندرويد الإذن، فعّل «السماح من هذا المصدر» ثم اضغط «تثبيت».'];
+    openSheet('<h3>' + T(isIOS ? 'على الآيفون' : 'تحميل تطبيق أندرويد') + '</h3><ol class="steps">' + steps.map((s) => '<li>' + T(s) + '</li>').join('') + '</ol>' +
+      (isIOS ? '' : '<p class="note">' + T('يعمل على أندرويد 7 أو أحدث. التطبيق ليس على جوجل بلاي بعد، لذلك يسألك الهاتف قبل التثبيت.') + '</p><a class="btn primary" href="' + APK_URL + '" download>' + T('تحميل التطبيق') + '</a>') +
+      (!state.settings ? '' : isIOS
+        ? '<p class="note">' + T('الأيقونة على الشاشة الرئيسية تبدأ فارغة: انسخ كود تقدمك الآن ثم الصقه فيها.') + '</p><button class="btn ghost" data-act="code-show">' + T('نسخ كود تقدمي') + '</button>'
+        : '<p class="note">' + T('بعد التثبيت ارجع إلى هنا لينتقل تقدمك معك:') + '</p><a class="btn ghost" href="' + appLink() + '">' + T('انقل تقدمي للتطبيق') + '</a><button class="btn ghost" data-act="code-show">' + T('لم يفتح التطبيق؟ انسخ الكود') + '</button>') +
+      '<button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>', true);
+  }
+
+  /* ---- moving progress (web page to app, or a new phone): nothing is sent to any server ---- */
+  let incoming = null;
+  const appLink = () => 'intent://import?d=' + IWS.packProgress(state) + '#Intent;scheme=ironwall;package=io.github.deko55555.ironwall;S.browser_fallback_url=' + encodeURIComponent(APK_URL) + ';end';
+  function openCode() {
+    if (!state.settings) return;
+    openSheet('<h3>' + T('كود تقدمك') + '</h3><p class="note">' + T('انسخ الكود ثم الصقه في المكان الجديد من «استرجاع تقدمي».') + '</p><textarea class="code" id="code-out" readonly dir="ltr">' + IWS.packProgress(state) + '</textarea><p class="note" id="code-msg" role="status"></p><button class="btn primary" data-act="code-copy">' + T('نسخ الكود') + '</button><button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>');
+  }
+  function copyCode() {
+    const box = $('#code-out'); if (!box) return;
+    const done = (ok) => { const m = $('#code-msg'); if (m) m.textContent = T(ok ? 'تم النسخ.' : 'اضغط مطولاً على الكود وانسخه.'); };
+    box.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(() => done(true), () => done(false));
+    else done(document.execCommand('copy'));
+  }
+  function openRestore(msg) {
+    openSheet('<h3>' + T('استرجاع تقدمي') + '</h3><p class="note">' + T('الصق كود التقدم هنا.') + '</p><textarea class="code" id="code-in" dir="ltr" placeholder="IW1." autocomplete="off" spellcheck="false"></textarea>' + (msg ? '<p class="note" role="alert">' + T(msg) + '</p>' : '') + '<button class="btn primary" data-act="code-read">' + T('استرجاع') + '</button><button class="btn ghost" data-act="sheet-close">' + T('إلغاء') + '</button>');
+  }
+  // The Android app also calls this when a transfer link opens it, so nothing changes until the person agrees.
+  window.IWImport = (code) => {
+    const data = IWS.unpackProgress(code);
+    if (!data) { openRestore('الكود غير صحيح أو ناقص. انسخه كاملاً وحاول مرة أخرى.'); return; }
+    incoming = data;
+    openSheet('<h3>' + T('استرجاع تقدمي') + '</h3><p>' + T('وجدنا تقدماً فيه {0} تمرين. تضيفه إلى هذا الجهاز؟', Object.keys(data.logs).length) + '</p><button class="btn primary" data-act="import-yes">' + T('أضف التقدم') + '</button><button class="btn ghost" data-act="sheet-close">' + T('إلغاء') + '</button>');
+  };
+  function applyImport() {
+    if (!incoming) return;
+    const m = IWS.mergeProgress(state, incoming);
+    incoming = null;
+    state.settings = m.settings; state.logs = m.logs;
+    saveSettings();
+    Object.keys(m.logs).forEach((k) => cloudSet('d-' + k, { kind: 'day', log: m.logs[k] }));
+    tab = 'home'; closeSheet(); render(); window.scrollTo(0, 0);
+    openSheet('<h3>' + T('تم استرجاع تقدمك') + ' ✅</h3><p>' + T('جدارك الآن فيه {0} طوبة.', Object.keys(state.logs).length) + '</p><button class="btn primary" data-act="sheet-close">' + T('تمام') + '</button>');
+  }
+
   function onboardingHTML() {
     const lv = Object.keys(LEVELS).map((k) => '<button class="level" data-act="pick" data-level="' + k + '" aria-pressed="' + (pick === k) + '"><b>' + T(LEVELS[k].name) + '</b><span>' + T(LEVELS[k].desc) + '</span><span>' + T('تحتاج: {0}', T(LEVELS[k].gear)) + '</span></button>').join('');
-    return '<section class="intro"><p class="eyebrow">' + T('خطة 12 أسبوعاً · 4 تمارين أسبوعياً') + '</p><h1>' + T('ابنِ جدارك طوبة بعد طوبة.') + '</h1>' + wallHTML(0) +
+    return getAppCard() + '<section class="intro"><p class="eyebrow">' + T('خطة 12 أسبوعاً · 4 تمارين أسبوعياً') + '</p><h1>' + T('ابنِ جدارك طوبة بعد طوبة.') + '</h1>' + wallHTML(0) +
       '<p>' + T('كل تمرين تكمله يضيف طوبة. 48 طوبة هي 12 أسبوعاً وثلاث مراحل. اختر مستواك وابدأ من اليوم.') + '</p><div class="levels">' + lv + '</div>' +
-      langPicker() + '<button class="btn primary big" data-act="begin">' + T('ابدأ الخطة') + '</button></section>';
+      langPicker() + '<button class="btn primary big" data-act="begin">' + T('ابدأ الخطة') + '</button><button class="btn ghost" data-act="code-restore">' + T('عندك تقدم من قبل؟ استرجعه') + '</button></section>';
   }
 
   function render() {
@@ -2985,6 +3119,8 @@ const wallHandY = wTop.S[1];
     const lv = Object.keys(LEVELS).map((k) => '<button data-act="level" data-level="' + k + '" aria-pressed="' + (state.settings.level === k) + '">' + T(LEVELS[k].name) + '</button>').join('');
     openSheet('<h3>' + T('الإعدادات') + '</h3><div><p class="eyebrow" style="margin-bottom:6px">' + T('اللغة') + '</p>' + langPicker() + '</div>' + soundHTML() + '<div><p class="eyebrow" style="margin-bottom:6px">' + T('المستوى') + '</p><div class="seg">' + lv + '</div><p class="note" style="margin-top:6px">' + T('يتغير مستوى التمارين القادمة فقط.') + '</p></div>' +
       '<p class="note">' + cloudNote() + '</p><p class="note">' + T('لا توجد تنبيهات تذكير في هذه النسخة.') + '</p>' +
+      (noGetApp() ? '' : '<button class="btn ghost" data-act="get-app">' + T(isIOS ? 'ضيف التطبيق لشاشتك' : 'تحميل تطبيق أندرويد') + '</button>') +
+      '<div><p class="eyebrow" style="margin-bottom:6px">' + T('نقل تقدمي') + '</p><div class="btn-row"><button class="btn ghost" data-act="code-show">' + T('نسخ الكود') + '</button><button class="btn ghost" data-act="code-restore">' + T('استرجاع بكود') + '</button></div></div>' +
       '<button class="btn ghost" data-act="privacy">' + T('سياسة الخصوصية') + '</button><button class="btn danger" data-act="reset-ask">' + T('مسح كل البيانات') + '</button><button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>');
   }
 
@@ -3288,6 +3424,12 @@ const wallHandY = wTop.S[1];
     'discard-yes': () => { clearSession(); closeSheet(); render(); },
     'sheet-close': closeSheet,
     privacy: openPrivacy,
+    'get-app': openGetApp,
+    'code-show': openCode,
+    'code-copy': copyCode,
+    'code-restore': () => openRestore(),
+    'code-read': () => { const box = $('#code-in'); if (box && box.value.trim()) window.IWImport(box.value); },
+    'import-yes': applyImport,
     'reset-ask': () => openSheet('<h3>' + T('مسح كل البيانات؟') + '</h3><p class="note">' + T('سيُحذف جدارك وكل تمارينك المسجلة ولا يمكن التراجع.') + '</p><button class="btn ghost" data-act="sheet-close">' + T('تراجع') + '</button><button class="btn danger" data-act="reset-yes">' + T('نعم، امسح كل شيء') + '</button>'),
     'reset-yes': resetAll,
     exit: askExit,

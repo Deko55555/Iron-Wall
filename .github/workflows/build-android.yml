@@ -3,6 +3,7 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['IronWall.apk', 'privacy.html']
   workflow_dispatch:
 
 permissions:
@@ -70,7 +71,7 @@ jobs:
       - name: Build the unsigned bundle
         if: env.HAS_UPLOAD_KEY != 'true'
         working-directory: android
-        run: ./gradlew bundleRelease --no-daemon
+        run: ./gradlew bundleRelease assembleRelease --no-daemon
 
       - uses: actions/upload-artifact@v4
         if: env.HAS_UPLOAD_KEY != 'true'
@@ -78,7 +79,7 @@ jobs:
           name: unsigned-bundle
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
-            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
   # A separate job, so that only these few commands can write to the repository.
@@ -106,6 +107,6 @@ jobs:
           git init -q -b aab-out
           git config user.name github-actions
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add app-release.aab app-debug.apk
-          git commit -qm "Unsigned bundle and test APK from run $GITHUB_RUN_NUMBER"
+          git add app-release.aab app-release-unsigned.apk
+          git commit -qm "Unsigned release files from run $GITHUB_RUN_NUMBER"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" aab-out
