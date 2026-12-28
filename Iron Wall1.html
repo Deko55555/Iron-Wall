@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-IQIIi0tgea93tosIsTwVFMWwPtz44RIHUZ+yd+A7eB4=' 'sha256-iVD7JJVXhehcNjL3k1kmEEUU3RhEDkZoMHGRmhbcREc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P1i4l7p5/LjQf75Gxle9DH6a9AKvgc3FAfLYpvZsaPQ=' 'sha256-mA61Alps98h4pPoZGUtZfbgzRgp5YqcmLkPlU6ldiqU=' 'sha256-9LIC4hFbuoEAPW/9gQ4NYYRgYv9HmEgHpEEKxh1W6VA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; manifest-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Iron Wall</title>
 <meta name="theme-color" content="#141211">
@@ -382,6 +382,11 @@ button.mchip { min-height: 36px; }
 a.btn { text-decoration: none; box-sizing: border-box; flex: none; }
 .steps { margin: 0; padding-inline-start: 22px; line-height: 1.9; }
 textarea.code { width: 100%; min-height: 96px; flex: none; box-sizing: border-box; resize: none; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px; font: 12px/1.5 ui-monospace, monospace; word-break: break-all; }
+.rembox { display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); }
+.remtime { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.remtime input { font: inherit; font-size: 18px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; color-scheme: dark; }
+.remacts { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.remacts .btn { width: 100%; }
 
 </style>
 </head>
@@ -590,7 +595,6 @@ window.IWL=window.IWL||{};window.IWL.en={
 "اللغة": "Language",
 "المستوى": "Level",
 "يتغير مستوى التمارين القادمة فقط.": "Changes the level of upcoming workouts only.",
-"لا توجد تنبيهات تذكير في هذه النسخة.": "There are no reminder notifications in this version.",
 "إنهاء التمرين": "End workout",
 "المرحلة {0} · تمرين {1} من {2}": "Phase {0} · Exercise {1} of {2}",
 "ثبّت. يُسجَّل تلقائياً عند انتهاء العدّ.": "Hold the position. It is logged automatically when the countdown ends.",
@@ -1227,7 +1231,21 @@ window.IWL=window.IWL||{};window.IWL.en={
 "لم يفتح التطبيق؟ انسخ الكود": "App did not open? Copy the code",
 "عندك تقدم من قبل؟ استرجعه": "Have earlier progress? Restore it",
 "نقل تقدمي": "Move my progress",
-"استرجاع بكود": "Restore with code"
+"استرجاع بكود": "Restore with code",
+"يوم تمرين 💪": "Training day 💪",
+"طوبة جديدة مستنياك في جدارك.": "A new brick is waiting for your wall.",
+"تذكير التمرين": "Workout reminder",
+"تذكير أيام التمرين": "Training-day reminder",
+"تذكير بإشعار": "Notify me",
+"في أيام التمرين فقط، وقد يتأخر دقائق.": "Training days only; it may arrive a few minutes late.",
+"الساعة": "Time",
+"جرّب الإشعار الآن": "Test the notification",
+"الإشعارات مقفولة. فعّلها للتطبيق من إعدادات الموبايل ثم جرّب مرة أخرى.": "Notifications are off. Turn them on for the app in your phone settings, then try again.",
+"نفكرك في أيام التمرين؟": "Remind you on training days?",
+"إشعار في يوم التمرين بس.": "One notification, on training days only.",
+"فعّل": "Turn on",
+"لاحقاً": "Later",
+"تذكير أيام التمرين متاح في تطبيق أندرويد.": "Training-day reminders are available in the Android app."
 };
 
 /* Iron Wall: plan data and pure logic. No DOM access in this file. */
@@ -1444,7 +1462,22 @@ window.IWL=window.IWL||{};window.IWL.en={
     return Object.keys(m).map((n) => m[n]);
   }
 
+  // The coming training days at the chosen time, for reminders. Today counts only if not trained yet and the time is ahead.
+  function reminderTimes(logs, today, now, hhmm, days) {
+    const [h, m] = hhmm.split(':').map(Number);
+    const out = [];
+    for (let i = 0; i < days; i++) {
+      const k = addDays(today, i);
+      if (logs[k] || !kindOn(logs, today, k)) continue;
+      const at = parseKey(k);
+      at.setHours(h, m, 0, 0);
+      if (at.getTime() > now) out.push(at);
+    }
+    return out;
+  }
+
   const API = {
+    reminderTimes,
     DAY_NAMES, DAY_LETTERS, WEEK_ORDER, KINDS, PHASES, LEVELS, PLAN, BRICKS_PER_PHASE, MAX_PHASE,
     pad, dateKey, parseKey, addDays, weekday, weekStart, kindOn, planWeekStart,
     phaseFor, buildSession, estimateMinutes, streaks, weeklyCounts, totals, personalBests
@@ -2717,6 +2750,57 @@ const wallHandY = wTop.S[1];
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage may be unavailable */ } }
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
 
+  /* ---- training-day reminders (Android app only): local notifications, nothing leaves the phone ---- */
+  const LS_REM = 'ironwall.remind';
+  const REM_ID = 100, REM_DAYS = 30;
+  const notif = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+  const rem = { on: false, time: '19:00', asked: false };
+  const goodTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+  try { const o = JSON.parse(lsGet(LS_REM) || 'null'); if (o) { rem.on = o.on === true; rem.asked = o.asked === true; if (goodTime(o.time)) rem.time = o.time; } } catch (e) { /* defaults */ }
+  const saveRem = () => lsSet(LS_REM, JSON.stringify(rem));
+  let remQ = Promise.resolve(), remMsg = '';
+  const note = (id, extra) => Object.assign({ id, channelId: 'workout', title: T('يوم تمرين 💪'), body: T('طوبة جديدة مستنياك في جدارك.'), isExactNotification: false }, extra);
+  const channel = (N) => N.createChannel({ id: 'workout', name: T('تذكير التمرين'), importance: 3 });
+  // Rebuilt after anything that changes the plan, because training days move with what was actually done.
+  function syncReminders() {
+    const N = notif();
+    if (!N) return remQ;
+    remQ = remQ.then(async () => {
+      await N.cancel({ notifications: Array.from({ length: REM_DAYS }, (_, i) => ({ id: REM_ID + i })) });
+      if (!rem.on || !state.settings || (await N.checkPermissions()).display !== 'granted') return;
+      const times = IW.reminderTimes(state.logs, todayKey(), Date.now(), rem.time, REM_DAYS);
+      if (!times.length) return;
+      await channel(N);
+      await N.schedule({ notifications: times.map((at, i) => note(REM_ID + i, { schedule: { at, allowWhileIdle: true } })) });
+    }).catch(() => {});
+    return remQ;
+  }
+  function openReminders() {
+    openSheet('<h3>' + T('تذكير أيام التمرين') + '</h3><div class="rembox">' + swBtn('rem-toggle', rem.on, T('تذكير بإشعار'), T('في أيام التمرين فقط، وقد يتأخر دقائق.')) +
+      '<label class="remtime"><b>' + T('الساعة') + '</b><input type="time" id="rem-time" value="' + rem.time + '"></label>' +
+      (rem.on ? '<button class="btn ghost small" data-act="rem-test">' + T('جرّب الإشعار الآن') + '</button>' : '') + '</div>' +
+      (remMsg ? '<p class="note" role="alert">' + T(remMsg) + '</p>' : '') + '<button class="btn primary" data-act="sheet-close">' + T('تمام') + '</button>');
+  }
+  async function setReminder(on) {
+    const N = notif(); if (!N) return;
+    remMsg = ''; rem.asked = true;
+    if (on) {
+      let display = 'denied';
+      try { display = (await N.requestPermissions()).display; } catch (e) { /* stays denied */ }
+      on = display === 'granted';
+      if (!on) remMsg = 'الإشعارات مقفولة. فعّلها للتطبيق من إعدادات الموبايل ثم جرّب مرة أخرى.';
+    }
+    rem.on = on; saveRem(); syncReminders(); render(); openReminders();
+  }
+  async function testReminder() {
+    const N = notif(); if (!N) return;
+    try { await channel(N); await N.schedule({ notifications: [note(99, {})] }); } catch (e) { remMsg = 'الإشعارات مقفولة. فعّلها للتطبيق من إعدادات الموبايل ثم جرّب مرة أخرى.'; openReminders(); }
+  }
+  function remindCard() {
+    if (!notif() || rem.on || rem.asked) return '';
+    return '<section class="card getapp"><div><b>' + T('نفكرك في أيام التمرين؟') + '</b><span>' + T('إشعار في يوم التمرين بس.') + '</span></div><div class="remacts"><button class="btn primary small" data-act="rem-enable">' + T('فعّل') + '</button><button class="btn ghost small" data-act="rem-later">' + T('لاحقاً') + '</button></div></section>';
+  }
+
   function loadLocal() {
     try {
       const o = JSON.parse(lsGet(LS_KEY) || 'null');
@@ -2766,8 +2850,8 @@ const wallHandY = wTop.S[1];
     }
   }
 
-  function saveSettings() { saveLocal(); cloudSet('settings', { kind: 'settings', settings: state.settings }); }
-  function saveLog(log) { state.logs[log.date] = log; saveLocal(); cloudSet('d-' + log.date, { kind: 'day', log }); }
+  function saveSettings() { saveLocal(); cloudSet('settings', { kind: 'settings', settings: state.settings }); syncReminders(); }
+  function saveLog(log) { state.logs[log.date] = log; saveLocal(); cloudSet('d-' + log.date, { kind: 'day', log }); syncReminders(); }
 
   /* ================= derived data ================= */
   function derive() {
@@ -2880,7 +2964,7 @@ const wallHandY = wTop.S[1];
       '<p class="count"><b>' + d.done + '</b><span>' + (d.rel < 48 ? T('من {0} طوبة', (state.settings.base | 0) + 48) : T('طوبة')) + '</span></p></div>' +
       '<div class="streak"><b>' + d.st.cur + '</b><span>' + T('سلسلة') + '</span></div></div>' + wallHTML(d.done) + '</section>' +
       completeCard(d) +
-      '<section class="week" aria-label="' + T('هذا الأسبوع') + '">' + weekHTML(d) + '</section>' + todayHTML(d) + getAppCard();
+      '<section class="week" aria-label="' + T('هذا الأسبوع') + '">' + weekHTML(d) + '</section>' + todayHTML(d) + remindCard() + getAppCard();
   }
 
   function planHTML(d) {
@@ -3118,7 +3202,7 @@ const wallHandY = wTop.S[1];
   function openSettings() {
     const lv = Object.keys(LEVELS).map((k) => '<button data-act="level" data-level="' + k + '" aria-pressed="' + (state.settings.level === k) + '">' + T(LEVELS[k].name) + '</button>').join('');
     openSheet('<h3>' + T('الإعدادات') + '</h3><div><p class="eyebrow" style="margin-bottom:6px">' + T('اللغة') + '</p>' + langPicker() + '</div>' + soundHTML() + '<div><p class="eyebrow" style="margin-bottom:6px">' + T('المستوى') + '</p><div class="seg">' + lv + '</div><p class="note" style="margin-top:6px">' + T('يتغير مستوى التمارين القادمة فقط.') + '</p></div>' +
-      '<p class="note">' + cloudNote() + '</p><p class="note">' + T('لا توجد تنبيهات تذكير في هذه النسخة.') + '</p>' +
+      '<p class="note">' + cloudNote() + '</p>' + (notif() ? '<button class="btn ghost" data-act="rem-open">' + T('تذكير أيام التمرين') + '</button>' : '<p class="note">' + T('تذكير أيام التمرين متاح في تطبيق أندرويد.') + '</p>') +
       (noGetApp() ? '' : '<button class="btn ghost" data-act="get-app">' + T(isIOS ? 'ضيف التطبيق لشاشتك' : 'تحميل تطبيق أندرويد') + '</button>') +
       '<div><p class="eyebrow" style="margin-bottom:6px">' + T('نقل تقدمي') + '</p><div class="btn-row"><button class="btn ghost" data-act="code-show">' + T('نسخ الكود') + '</button><button class="btn ghost" data-act="code-restore">' + T('استرجاع بكود') + '</button></div></div>' +
       '<button class="btn ghost" data-act="privacy">' + T('سياسة الخصوصية') + '</button><button class="btn danger" data-act="reset-ask">' + T('مسح كل البيانات') + '</button><button class="btn ghost" data-act="sheet-close">' + T('إغلاق') + '</button>');
@@ -3137,7 +3221,7 @@ const wallHandY = wTop.S[1];
     state.settings = null; state.logs = {};
     lsDel(LS_KEY); lsDel(LS_SESS);
     tab = 'home'; pick = 'b';
-    closeSheet(); render();
+    syncReminders(); closeSheet(); render();
   }
 
   /* ================= workout session ================= */
@@ -3425,6 +3509,11 @@ const wallHandY = wTop.S[1];
     'sheet-close': closeSheet,
     privacy: openPrivacy,
     'get-app': openGetApp,
+    'rem-open': () => { remMsg = ''; openReminders(); },
+    'rem-enable': () => setReminder(true),
+    'rem-later': () => { rem.asked = true; saveRem(); render(); },
+    'rem-toggle': () => setReminder(!rem.on),
+    'rem-test': testReminder,
     'code-show': openCode,
     'code-copy': copyCode,
     'code-restore': () => openRestore(),
@@ -3441,7 +3530,7 @@ const wallHandY = wTop.S[1];
     'ex-next': () => jump(1),
     levelup: () => { const n = derive().done; Object.assign(state.settings, { level: 'm', base: n, ack: n }); saveSettings(); render(); window.scrollTo(0, 0); },
     mastery: () => { state.settings.ack = derive().done; saveSettings(); render(); },
-    lang: (b) => { if (!I18N.set(b.dataset.lang)) return; render(); if (S) renderSession(); if (!$('#sheet').hidden && state.settings) openSettings(); },
+    lang: (b) => { if (!I18N.set(b.dataset.lang)) return; syncReminders(); render(); if (S) renderSession(); if (!$('#sheet').hidden && state.settings) openSettings(); },
     'set-done': () => { primeAudio(); completeSet(S.val); },
     'hold-start': () => { primeAudio(); const now = Date.now(); S.hold = { start: now, end: now + S.val * 1000, target: S.val }; renderSession(); },
     'hold-stop': () => { const el = Math.max(1, Math.round((Date.now() - S.hold.start) / 1000)); completeSet(Math.min(el, S.hold.target)); },
@@ -3479,6 +3568,7 @@ const wallHandY = wTop.S[1];
     if (fn) fn(b);
   });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'vol') setVol(+e.target.value); });
+  document.addEventListener('change', (e) => { if (e.target && e.target.id === 'rem-time' && goodTime(e.target.value)) { rem.time = e.target.value; saveRem(); syncReminders(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
   // The Android back button calls this: close what is open, and answer false only when there is nothing left.
   window.IWBack = () => {
@@ -3490,6 +3580,7 @@ const wallHandY = wTop.S[1];
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { stopPreview(); if (window.IWMusic) IWMusic.stop(); return; }
     if (S && S.mode !== 'done') musicSync();
+    syncReminders();
     if (document.visibilityState === 'visible' && S && S.mode !== 'done') { requestWake(); primeAudio(); onTick(); }
     else if (document.visibilityState === 'visible' && state.settings) render();
   });
@@ -3499,6 +3590,7 @@ const wallHandY = wTop.S[1];
   loadLocal();
   if (!loadSession()) clearSession();
   render();
+  syncReminders();
   initCloud();
   setTimeout(() => { if (cloud.status === 'pending') cloud.status = 'off'; }, 12000);
 })();
