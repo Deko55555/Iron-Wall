@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['IronWall.apk', 'privacy.html', 'version.json']
+    paths-ignore: ['IronWall.apk', 'privacy.html', 'version.json', 'latest.json']
   workflow_dispatch:
 
 permissions:
