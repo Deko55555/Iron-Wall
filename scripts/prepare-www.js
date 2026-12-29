@@ -34,5 +34,9 @@ swap(/<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>\s
 swap(/<link href="https:\/\/fonts\.googleapis\.com\/css2[^>]*>/, '<link rel="stylesheet" href="fonts/fonts.css">');
 swap(/style-src 'unsafe-inline' https:\/\/fonts\.googleapis\.com/, "style-src 'unsafe-inline' 'self'");
 swap(/font-src https:\/\/fonts\.gstatic\.com/, "font-src 'self'");
+// STORE=play marks the Google Play build (no request for money outside Play); anything else is the APK on the web page.
+const store = process.env.STORE === 'play' ? 'play' : 'direct';
+const build = parseInt(process.env.GITHUB_RUN_NUMBER || '0', 10) || 0;
+swap(/<html lang="ar" dir="rtl"/, '<html lang="ar" dir="rtl" data-store="' + store + '" data-build="' + build + '"');
 fs.writeFileSync(path.join(www, 'index.html'), html);
 console.log('www ready: ' + fs.readdirSync(out).length + ' font files');

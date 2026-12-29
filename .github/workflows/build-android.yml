@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['IronWall.apk', 'privacy.html']
+    paths-ignore: ['IronWall.apk', 'privacy.html', 'version.json']
   workflow_dispatch:
 
 permissions:
@@ -57,6 +57,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload.p12"
+          (cd .. && STORE=play npm run sync)
           KEYSTORE_PATH="$RUNNER_TEMP/upload.p12" ./gradlew bundleRelease --no-daemon
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab > /dev/null
 
@@ -71,7 +72,11 @@ jobs:
       - name: Build the unsigned bundle
         if: env.HAS_UPLOAD_KEY != 'true'
         working-directory: android
-        run: ./gradlew bundleRelease assembleRelease --no-daemon
+        run: |
+          (cd .. && STORE=play npm run sync)
+          ./gradlew bundleRelease --no-daemon
+          (cd .. && npm run sync)
+          ./gradlew assembleRelease --no-daemon
 
       - uses: actions/upload-artifact@v4
         if: env.HAS_UPLOAD_KEY != 'true'
