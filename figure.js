@@ -52,14 +52,26 @@
     return under + over;
   }
 
-  function arm(S, el, wr, dirX, far) {
+  /* The same poses drawn as a woman: slimmer build, short-sleeved top, full leggings and a ponytail. */
+  var W = { top: '#e8623f', leg: '#4b3556', legEdge: '#382742', legFar: '#35263e', hair: '#3b2418', tie: '#ffd0c2' };
+  function isFemale() { return !!(window.IWProfile && window.IWProfile.sex() === 'f'); }
+
+  function arm(S, el, wr, dirX, far, fem) {
     if (Math.abs(wr[0] - el[0]) > 12) dirX = wr[0] > el[0] ? 1 : -1;
     var m = lerp(el, wr, 0.32), shapes = [
       limb(S, lerp(S, el, 0.4), 6.8, 5), limb(S, el, 6, 3.9), limb(el, m, 4, 4.5), limb(m, wr, 4.5, 2.4)
     ];
+    if (fem) shapes = [limb(S, lerp(S, el, 0.4), 5.4, 3.9), limb(S, el, 4.8, 3.2), limb(el, m, 3.3, 3.6), limb(m, wr, 3.6, 2)];
     if (wr[1] > G - 9) shapes.push(limb(wr, [wr[0] + dirX * 8, Math.min(G - 1.5, wr[1] + 1.5)], 2.8, 1.9));
     else shapes.push(limb(wr, at(wr, unit(el, wr), 4), 2.8, 3.4));
-    return part(shapes, far ? C.skinFar : C.skin, far ? C.farEdge : C.skinEdge);
+    var out = part(shapes, far ? C.skinFar : C.skin, far ? C.farEdge : C.skinEdge);
+    if (fem) out += part([limb(S, lerp(S, el, 0.45), 5.8, 4.3)], far ? C.topShade : W.top, C.topEdge);
+    return out;
+  }
+  function leggings(hip, kn, an, far) {
+    var m = lerp(kn, an, 0.3);
+    return part([limb(hip, kn, 9.4, 4.9), limb(kn, m, 4.9, 5.2), limb(m, lerp(m, an, 0.82), 5.2, 3)],
+      far ? W.legFar : W.leg, far ? W.legFar : W.legEdge);
   }
 
   function legSkin(hip, kn, an, far) {
@@ -78,6 +90,7 @@
 
   function draw(j, hasSecondLeg, pose) {
     var face = (pose && pose.face) || 1;
+    var fem = isFemale();
     var u = unit(j.hip, j.S), n = [-u[1] * face, u[0] * face];
     function T(t, s) { return [j.hip[0] + u[0] * t + n[0] * s, j.hip[1] + u[1] * t + n[1] * s]; }
     function shape(list) { return smooth(list.map(function (q) { return T(q[0], q[1]); })); }
@@ -93,8 +106,8 @@
     /* far side, darker and slightly behind */
     var two = hasSecondLeg && j.kn2;
     var k2 = two ? j.kn2 : far(j.kn, 0.8), a2 = two ? j.an2 : far(j.an), t2 = two ? j.toe2 : far(j.toe), h2 = far(j.hip, 0);
-    o += legSkin(h2, k2, a2, true) + part([limb(h2, lerp(h2, k2, 0.56), 7.8, 6.2)], C.shortFar, C.shortFar) + shoe(k2, a2, t2);
-    if (!(pose && pose.oneArm)) o += arm(far(j.S, 0.2), far(j.el, 0.7), far(j.wr), dirX, true);
+    o += legSkin(h2, k2, a2, true) + (fem ? leggings(h2, k2, a2, true) : part([limb(h2, lerp(h2, k2, 0.56), 7.8, 6.2)], C.shortFar, C.shortFar)) + shoe(k2, a2, t2);
+    if (!(pose && pose.oneArm)) o += arm(far(j.S, 0.2), far(j.el, 0.7), far(j.wr), dirX, true, fem);
 
     var uh = unit(j.S, j.head), nh = [-uh[1] * face, uh[0] * face];
     /* Keep the gaze natural: look ahead, not into the floor, when the chest faces down or the body leans. */
@@ -106,6 +119,14 @@
     o += part([limb(at(j.S, u, 1), H(-5, 0), 5, 4.2)], C.skin, C.skinEdge);
 
     /* torso and tank top */
+    if (fem) {
+      o += part([shape([[0, 7], [6, 7.2], [20, 5.4], [34, 6.8], [43, 12], [50, 11.2], [58, 7], [64, 2.5], [64, -3.5], [56, -8.6],
+        [44, -8.2], [28, -5.6], [17, -5.8], [6, -10], [0, -8.8]])], W.top, C.topEdge);
+      o += '<path d="' + shape([[55, -7.6], [43, -7.2], [28, -4.8], [16, -4.8], [18, -1.6], [32, -2], [47, -3.6]]) + '" fill="' + C.topShade + '" opacity=".75"/>';
+      o += '<path d="M' + pt(T(41, 11)) + 'Q' + pt(T(39, 5)) + ' ' + pt(T(43, 1)) + '" stroke="' + C.topEdge + '" stroke-width="1" opacity=".6" fill="none"/>';
+      o += legSkin(j.hip, j.kn, j.an, false) + leggings(j.hip, j.kn, j.an, false);
+      o += part([shape([[15, 5.8], [6, 7.4], [-3, 5], [-5, -3], [-2, -10], [5, -11], [15, -5.8], [16, 0]]), limb(j.hip, lerp(j.hip, j.kn, 0.5), 9.2, 7)], W.leg, W.legEdge);
+    } else {
     o += part([shape([[0, 7.6], [6, 8.6], [20, 7.6], [34, 9.6], [48, 12.4], [58, 9.5], [65, 3], [65, -4], [57, -10.4],
       [44, -11], [28, -8], [14, -7.4], [3, -9.4], [-1, -6]])], C.top, C.topEdge);
     o += '<path d="' + shape([[56, -9.5], [44, -10], [28, -7], [14, -6.4], [16, -2], [32, -3], [48, -5]]) + '" fill="' + C.topShade + '" opacity=".8"/>';
@@ -114,13 +135,23 @@
     /* near leg, shorts, shoe */
     o += legSkin(j.hip, j.kn, j.an, false);
     o += part([shape([[14, 7.6], [5, 8.4], [-3, 5], [-4, -2], [-1, -8], [4, -10], [14, -7.6], [15, 0]]), shortLeg(j.hip, j.kn)], C.short, C.shortEdge);
+    }
     o += shoe(j.kn, j.an, j.toe);
 
     /* head: face, nose, hair, ear, eye */
+    if (fem) {
+      /* The ponytail hangs from the back of the head, pulled down by its weight. */
+      var A0 = H(4.5, -8), M0 = [A0[0] - nh[0] * 7, Math.min(G - 4, A0[1] - nh[1] * 7 + 5)], E0 = [A0[0] - nh[0] * 8, Math.min(G - 2, A0[1] - nh[1] * 8 + 18)];
+      o += part([limb(A0, M0, 3.4, 4.6), limb(M0, E0, 4.6, 1.2)], W.hair, W.hair);
+    }
     o += part([limb(H(0.5, 0.5), H(0.5, 0.5), 8.6, 8.6), limb(H(-1, 1), H(-4.6, 2.8), 6.6, 3.8)], C.skin, C.skinEdge);
+    if (fem) {
+      o += '<path d="' + smooth([H(5, 7.8), H(10.6, 2), H(10, -6), H(4, -10.8), H(-4.8, -8.8), H(-3.2, -4), H(1.4, -2), H(3.6, 3)]) + '" fill="' + W.hair + '"/>';
+      o += '<circle cx="' + f(H(4.5, -9)[0]) + '" cy="' + f(H(4.5, -9)[1]) + '" r="1.9" fill="' + W.tie + '"/>';
+    } else
     o += '<path d="' + smooth([H(5.8, 7.4), H(10.4, 1.5), H(9.4, -5.8), H(3.6, -10), H(-4, -8.4), H(-1.4, -4.4), H(2.6, -2.4), H(4.6, 2.6)]) + '" fill="' + C.hair + '"/>';
 
-    return o + arm(j.S, j.el, j.wr, dirX, false);
+    return o + arm(j.S, j.el, j.wr, dirX, false, fem);
   }
 
   window.IWHuman = draw;
