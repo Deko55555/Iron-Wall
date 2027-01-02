@@ -1,3 +1,4 @@
+// (c) 2026 Mohamed Reda Morsy
 package io.github.deko55555.ironwall;
 
 import android.content.Intent;

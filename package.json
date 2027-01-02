@@ -2,6 +2,7 @@
   "name": "iron-wall",
   "version": "1.0.0",
   "private": true,
+  "author": "Mohamed Reda Morsy",
   "description": "Iron Wall: bodyweight training app (web build wrapped with Capacitor for Android)",
   "scripts": {
     "sync": "node scripts/prepare-www.js && cap sync android"

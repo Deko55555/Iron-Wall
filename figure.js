@@ -1,5 +1,6 @@
 /* Iron Wall: draws the exercise demonstration as a clothed person instead of a stick figure.
-   It uses the joint positions IWFig.solve() already computes. Original artwork made for this app. */
+   It uses the joint positions IWFig.solve() already computes. Original artwork made for this app.
+   (c) 2026 Mohamed Reda Morsy */
 (function () {
   'use strict';
   var G = 196;
