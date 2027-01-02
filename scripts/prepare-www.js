@@ -39,7 +39,6 @@ const store = process.env.STORE === 'play' ? 'play' : 'direct';
 const build = parseInt(process.env.GITHUB_RUN_NUMBER || '0', 10) || 0;
 swap(/<html lang="ar" dir="rtl"/, '<html lang="ar" dir="rtl" data-store="' + store + '" data-build="' + build + '"');
 fs.writeFileSync(path.join(www, 'index.html'), html);
-fs.copyFileSync(path.join(root, 'sentry.js'), path.join(www, 'sentry.js'));
 fs.copyFileSync(path.join(root, 'anatomy.js'), path.join(www, 'anatomy.js'));
 fs.copyFileSync(path.join(root, 'figure.js'), path.join(www, 'figure.js'));
 console.log('www ready: ' + fs.readdirSync(out).length + ' font files');
